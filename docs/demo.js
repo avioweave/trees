@@ -40,11 +40,26 @@ const dateOf = (doy) => new Date(YEAR, 0, doy);
 
 // ------------------------------------------------------------------ state
 const state = { view: 'gallery', species: 'red_maple', season: 'summer', seed: 0, lod: 'near', mode: 'procedural', night: false, lights: false };
+// the camera lives in the hash too (cam=o,x,y,z,tx,ty,tz orbit | f,x,y,z,yaw,pitch fly), so a reload or a shared link
+// restores the view; changing the seed (or season, level, ...) keeps the camera where it is
+let pendingCam = null;
 const fromHash = () => {
   const q = new URLSearchParams(location.hash.slice(1));
   for (const k of Object.keys(state)) if (q.has(k)) state[k] = typeof state[k] === 'boolean' ? q.get(k) === '1' : typeof state[k] === 'number' ? +q.get(k) || 0 : q.get(k);
+  const c = (q.get('cam') || '').split(',');
+  pendingCam = (c[0] === 'o' && c.length === 7) || (c[0] === 'f' && c.length === 6) ? [c[0], ...c.slice(1).map(Number)] : null;
+  if (pendingCam && pendingCam.slice(1).some((v) => !Number.isFinite(v))) pendingCam = null;
 };
-const toHash = () => new URLSearchParams(Object.entries(state).map(([k, v]) => [k, typeof v === 'boolean' ? (v ? '1' : '0') : String(v)])).toString();
+const r2 = (v) => Math.round(v * 100) / 100, r4 = (v) => Math.round(v * 1e4) / 1e4;
+function camString() {
+  const p = camera.position;
+  if (fly.enabled) return ['f', r2(p.x), r2(p.y), r2(p.z), r4(fly.yaw), r4(fly.pitch)].join(',');
+  const t = controls.target;
+  return ['o', r2(p.x), r2(p.y), r2(p.z), r2(t.x), r2(t.y), r2(t.z)].join(',');
+}
+const toHash = () => new URLSearchParams([...Object.entries(state).map(([k, v]) => [k, typeof v === 'boolean' ? (v ? '1' : '0') : String(v)]), ['cam', camString()]]).toString();
+let hashDue = 0, lastFly = '';
+const saveHash = () => { history.replaceState(null, '', '#' + toHash()); hashDue = 0; };
 
 for (const s of SPECIES) $('species').append(new Option(`${s.common}`, s.key));
 for (const s of DSEASONS) $('season').append(new Option(s.label, s.key));
@@ -300,6 +315,9 @@ function applyLook() {
   scene.fog = state.view === 'forest' ? new THREE.Fog(sky, 300, 1900) : null;
   lights.frame(clock, state.lights, night, renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)));
 }
+// the camera is fitted to the scene only when the view (or, for the single-species views, the species) changes, or
+// on the first build without a camera in the link
+let fitted = null;
 function build() {
   for (const el of document.querySelectorAll('[data-for]')) el.hidden = !el.dataset.for.split(' ').includes(state.view);
   // holiday lights only make sense in the holiday season: switching them on jumps to Dec 20
@@ -310,17 +328,28 @@ function build() {
   clearContent();
   const cam = VIEWS[state.view]?.() || VIEWS.gallery();
   fly.enabled = !!cam.fly; controls.enabled = !cam.fly;
-  if (cam.fly) fly.look(cam.pos, cam.target);
-  else { camera.position.set(...cam.pos); controls.target.set(...cam.target); controls.update(); }
+  const fitKey = state.view + (['seasons', 'lods', 'tree'].includes(state.view) ? ':' + state.species : '');
+  if (pendingCam && pendingCam[0] === (cam.fly ? 'f' : 'o')) {
+    const c = pendingCam;
+    if (cam.fly) { camera.position.set(c[1], c[2], c[3]); fly.yaw = c[4]; fly.pitch = c[5]; fly.apply(); }
+    else { camera.position.set(c[1], c[2], c[3]); controls.target.set(c[4], c[5], c[6]); controls.update(); }
+  } else if (fitted !== fitKey) {
+    if (cam.fly) fly.look(cam.pos, cam.target);
+    else { camera.position.set(...cam.pos); controls.target.set(...cam.target); controls.update(); }
+  }
+  pendingCam = null;
+  fitted = fitKey;
   $('help').textContent = cam.fly ? 'Drag to look · W A S D / arrows to fly · Q / E down / up · Shift faster · wheel = speed (touch: two fingers fly)'
     : state.view === 'lods' ? 'Same tree at every level, side by side. Drag to orbit, scroll to zoom.' : 'Drag to orbit, right-drag to pan, scroll to zoom.';
   applyLook();
-  history.replaceState(null, '', '#' + toHash());
+  saveHash();
   dirty = true;
 }
+// keep the camera in the link as it moves (throttled)
+controls.addEventListener('change', () => { hashDue ||= performance.now() + 400; });
 for (const k of ['view', 'species', 'season', 'lod', 'mode']) $(k).addEventListener('change', () => { state[k] = $(k).value; if (k === 'season' && state.season !== 'holiday') state.lights = state.lights && holidaySeason(dateOf(season().doy)); build(); });
 $('seed').addEventListener('input', () => { state.seed = +$('seed').value; build(); });
-$('night').addEventListener('change', () => { state.night = $('night').checked; applyLook(); history.replaceState(null, '', '#' + toHash()); });
+$('night').addEventListener('change', () => { state.night = $('night').checked; applyLook(); saveHash(); });
 $('lights').addEventListener('change', () => { state.lights = $('lights').checked; build(); });
 $('link').addEventListener('click', async () => { try { await navigator.clipboard.writeText(location.href); $('link').textContent = 'Copied'; } catch { $('link').textContent = 'See URL'; } setTimeout(() => { $('link').textContent = 'Link'; }, 1500); });
 addEventListener('hashchange', () => { fromHash(); build(); });
@@ -338,6 +367,8 @@ function render(dt = 0) {
   resize();
   clock += dt;
   fly.step(dt);
+  if (fly.enabled) { const cs = camString(); if (cs !== lastFly) { lastFly = cs; hashDue ||= performance.now() + 400; } }
+  if (hashDue && performance.now() > hashDue) saveHash();
   if (forest && state.view === 'forest') forest.frame(camera, clock, { night: state.night });
   lights.frame(clock, state.lights, state.night, renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)));
   renderer.info.reset();
@@ -373,6 +404,7 @@ window.demo = {
   renderer, scene, camera, kit, state, species: SPECIES.map((s) => s.key), seasons: DSEASONS.map((s) => s.key), table: SPECIES_TABLE,
   get forest() { return forest; },
   pause() { paused = true; }, resume() { paused = false; },
+  camString() { return camString(); },
   set(s) { Object.assign(state, s); build(); },
   render(dt = 0) { render(dt); },
   look(pos, target) { if (fly.enabled) fly.look(pos, target); else { camera.position.set(...pos); controls.target.set(...target); controls.update(); } },

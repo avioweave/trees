@@ -1,6 +1,6 @@
 // AvioWeave Trees: procedural three.js trees, seasons, levels of detail, impostors, forests and holiday lights.
 // Plain ES modules; `three` is a peer dependency (import map or bundler: 'three' and 'three/addons/').
-export const VERSION = '0.1.0';
+export const VERSION = '0.1.1';
 
 // data
 export { SPECIES_TABLE, SPECIES, SPECIES_KEYS, getSpecies } from './species.js';

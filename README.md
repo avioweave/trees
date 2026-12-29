@@ -181,6 +181,8 @@ Moving AvioWeave Sim onto this library: [docs/SIM-WIRING.md](docs/SIM-WIRING.md)
 * `node test/browser-parity.mjs [--gpu]` (Playwright): the sim's `Forest` and this library's `Forest` get the same
   trees, dates and cameras and must fill every instanced mesh identically (matrices, per-instance attributes, holiday
   lights, stats) in procedural and simple mode.
+* `node test/browser-camera.mjs [baseUrl] [--gpu]`: changing the seed, season or level keeps the camera, and the
+  link (the URL hash holds the view, the selections and the camera) restores it after a reload.
 * `node test/browser-demo.mjs [baseUrl] [outDir] [--gpu]` (serve the repo root first): no console errors; every
   species draws pixels at every level and in every season; the gallery, matrix, levels and forest views draw; the
   forest fills its levels and lights; screenshots.

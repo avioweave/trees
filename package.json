@@ -1,6 +1,6 @@
 {
   "name": "@avioweave/trees",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "AvioWeave Trees: procedural three.js trees for 33 eastern North American species, with real branches and leaf cards, a full year of seasons (bud break, flowers, fall color, leaf drop, bare twigs, snow), near / mid / far levels of detail with baked impostors, an instanced forest renderer and holiday lights. Part of the AvioWeave family.",
   "type": "module",
   "main": "src/index.js",
