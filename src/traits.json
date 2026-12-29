@@ -49,6 +49,7 @@
   "southern_magnolia": {"zones": [6.5, 10.0], "flex": 0.9, "kappa": 3.0, "thin": 0.35, "sheen": 0.65, "flutter": 0.5},
   "sweetgum": {"zones": [5.5, 9.5], "kappa": 2.4, "sheen": 0.2, "flutter": 1.2},
   "eastern_cottonwood": {"zones": [2.5, 9.5], "flex": 1.2, "flutter": 3.0, "kappa": 2.0, "sheen": 0.2},
-  "american_holly": {"zones": [5.5, 9.5], "flex": 0.9, "kappa": 3.2, "thin": 0.3, "sheen": 0.55, "flutter": 0.4}
+  "american_holly": {"zones": [5.5, 9.5], "flex": 0.9, "kappa": 3.2, "thin": 0.3, "sheen": 0.55, "flutter": 0.4},
+  "tree_of_heaven": {"zones": [4.0, 8.5], "flex": 1.1, "flutter": 1.3, "kappa": 1.6, "sheen": 0.1}
  }
 }

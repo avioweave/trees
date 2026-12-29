@@ -1702,6 +1702,43 @@
     "days placed for N. Virginia inside the range-wide months (estimate)"
    ],
    "note": "red berries ripen Sep-Dec and stay through most of the winter"
+  },
+  "tree_of_heaven": {
+   "flower": {
+    "kind": "inconspicuous",
+    "color": "#c8c87a",
+    "start": 155,
+    "end": 195
+   },
+   "fruit": {
+    "type": "samara",
+    "size": 0.04,
+    "color": [
+     "#c8a860",
+     "#a8684c"
+    ],
+    "set": 195,
+    "ripe": 258,
+    "drop": [
+     265,
+     420
+    ],
+    "persist": 1,
+    "persistEnd": 450,
+    "years": 1,
+    "mast": [
+     1,
+     1
+    ],
+    "disperse": "wind"
+   },
+   "sources": [
+    "estimate"
+   ],
+   "estimated": [
+    "not covered by Silvics of North America (an introduced, invasive species); flowering and fruiting windows and the fruit color estimated from general range-wide descriptions (USDA PLANTS, APHIS); twisted samaras often hang on well into the following spring"
+   ],
+   "note": "huge samara clusters turn from pale green to reddish-tan in fall and commonly persist through winter"
   }
  }
 }

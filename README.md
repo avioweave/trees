@@ -281,6 +281,7 @@ Moving AvioWeave Sim onto this library: [docs/SIM-WIRING.md](docs/SIM-WIRING.md)
 | `sweetgum` | 57 | Sweetgum | *Liquidambar styraciflua* | broadleaf | `excurrent` | 18-30 |  | native (v0.2.0) |
 | `eastern_cottonwood` | 58 | Eastern cottonwood | *Populus deltoides* | broadleaf | `open` | 25-35 | yes | native (v0.2.0) |
 | `american_holly` | 59 | American holly | *Ilex opaca* | broadleaf (evergreen) | `pear` | 8-15 | yes | native (v0.2.0) |
+| `tree_of_heaven` | 60 | Tree-of-heaven | *Ailanthus altissima* | broadleaf | `open` | 15-25 |  | invasive (v0.4.0): the main host of the spotted lanternfly |
 
 ## What belongs where
 

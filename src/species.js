@@ -1634,6 +1634,45 @@ export const ADDED_SPECIES = [
    ]
   },
   "note": "spiny glossy evergreen leaves; red berries on female trees through winter"
+ },
+ {
+  "id": 60,
+  "key": "tree_of_heaven",
+  "common": "Tree-of-heaven",
+  "latin": "Ailanthus altissima",
+  "fia_spcd": [
+   341
+  ],
+  "kind": "broad",
+  "form": "open",
+  "card": "compound",
+  "planted": false,
+  "native": false,
+  "height_m": [
+   15,
+   25
+  ],
+  "bark": "#8c8678",
+  "colors": {
+   "spring": "#7c9850",
+   "summer": "#4a6a34",
+   "fall": [
+    "#c8b848",
+    "#a89840"
+   ]
+  },
+  "pheno": {
+   "bud": 110,
+   "leaf": 130,
+   "flower": [
+    155,
+    195
+   ],
+   "color": 295,
+   "peak": 310,
+   "drop": 325
+  },
+  "note": "invasive from China; huge pinnately compound leaves with a strong odor when crushed, smooth pale gray bark; the main host of the spotted lanternfly"
  }
 ];
 // the default table: the classic species, then the added ones (ids never change)
@@ -2037,6 +2076,16 @@ export const TRAITS = {
    "thin": 0.3,
    "sheen": 0.55,
    "flutter": 0.4
+  },
+  "tree_of_heaven": {
+   "zones": [
+    4,
+    8.5
+   ],
+   "flex": 1.1,
+   "flutter": 1.3,
+   "kappa": 1.6,
+   "sheen": 0.1
   }
  }
 };
@@ -3745,6 +3794,43 @@ export const REPRODUCTION = {
     "days placed for N. Virginia inside the range-wide months (estimate)"
    ],
    "note": "red berries ripen Sep-Dec and stay through most of the winter"
+  },
+  "tree_of_heaven": {
+   "flower": {
+    "kind": "inconspicuous",
+    "color": "#c8c87a",
+    "start": 155,
+    "end": 195
+   },
+   "fruit": {
+    "type": "samara",
+    "size": 0.04,
+    "color": [
+     "#c8a860",
+     "#a8684c"
+    ],
+    "set": 195,
+    "ripe": 258,
+    "drop": [
+     265,
+     420
+    ],
+    "persist": 1,
+    "persistEnd": 450,
+    "years": 1,
+    "mast": [
+     1,
+     1
+    ],
+    "disperse": "wind"
+   },
+   "sources": [
+    "estimate"
+   ],
+   "estimated": [
+    "not covered by Silvics of North America (an introduced, invasive species); flowering and fruiting windows and the fruit color estimated from general range-wide descriptions (USDA PLANTS, APHIS); twisted samaras often hang on well into the following spring"
+   ],
+   "note": "huge samara clusters turn from pale green to reddish-tan in fall and commonly persist through winter"
   }
  }
 };
