@@ -7,9 +7,20 @@ import * as T from '../src/index.js';
 const doc = JSON.parse(fs.readFileSync(new URL('../src/species.json', import.meta.url)));
 const readme = fs.readFileSync(new URL('../README.md', import.meta.url), 'utf8');
 
-test('species.js is generated from species.json (npm run species)', () => {
-  assert.deepEqual(T.SPECIES_TABLE, doc);
-  assert.equal(T.SPECIES.length, 33);
+test('species.js is generated from species.json + species-added.json + traits.json (npm run species)', () => {
+  const added = JSON.parse(fs.readFileSync(new URL('../src/species-added.json', import.meta.url)));
+  const traits = JSON.parse(fs.readFileSync(new URL('../src/traits.json', import.meta.url)));
+  assert.deepEqual(T.CLASSIC_SPECIES_TABLE, doc);
+  assert.deepEqual(T.ADDED_SPECIES, added.species);
+  assert.deepEqual(T.TRAITS, traits);
+  assert.equal(T.SPECIES.length, doc.species.length + added.species.length);
+  assert.equal(new Set(T.SPECIES.map((s) => s.id)).size, T.SPECIES.length, 'unique ids');
+  assert.equal(new Set(T.SPECIES.map((s) => s.key)).size, T.SPECIES.length, 'unique keys');
+  for (const s of T.SPECIES) {
+    const t = T.speciesTraits(s);
+    assert.ok(Array.isArray(t.zones) && t.zones[0] < t.zones[1], s.key + ' zones');
+    for (const k of ['flex', 'flutter', 'kappa', 'thin', 'sheen']) assert.ok(Number.isFinite(t[k]), s.key + ' ' + k);
+  }
   assert.equal(T.getSpecies('white_oak').id, 1);
   assert.equal(T.getSpecies(30).key, 'white_pine');
   assert.equal(T.getSpecies('nope'), undefined);
@@ -25,7 +36,7 @@ test('package version, index exports and the README agree', () => {
 });
 
 test('README lists every species with its key and common name', () => {
-  for (const s of doc.species) {
+  for (const s of T.SPECIES) {
     assert.ok(readme.includes('`' + s.key + '`'), s.key);
     assert.ok(readme.includes(s.common), s.common);
   }

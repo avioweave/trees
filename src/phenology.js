@@ -68,7 +68,8 @@ export function treeState(sp, doy, elevM, u, table, phase = {}) {
     const len = Math.max(4, f1 - f0);
     out.flower = ramp(doy, f0, f0 + len * 0.15) * (1 - ramp(doy, f1 - len * 0.2, f1 + 3));
   }
-  if (sp.kind === 'conifer') {
+  // evergreen: conifers (unless `deciduous`, e.g. bald cypress) and broadleaves / palms flagged `evergreen`
+  if ((sp.kind === 'conifer' && !sp.deciduous) || sp.evergreen) {
     // evergreen: soft new growth in late spring, winter tint (Virginia pine yellows, red cedar bronzes)
     const ng = ramp(doy, p.bud + sh + j, p.bud + sh + j + 12) * (1 - ramp(doy, p.leaf + sh + j, p.leaf + sh + j + 25));
     const wint = Math.max(1 - ramp(doy, 60, 100), ramp(doy, 310, 350));
@@ -104,7 +105,7 @@ export function treeState(sp, doy, elevM, u, table, phase = {}) {
 
 // simple per-species summary for docs/tests: which phase is a tree in on this day?
 export function phaseName(st, sp) {
-  if (sp.kind === 'conifer') return 'evergreen';
+  if ((sp.kind === 'conifer' && !sp.deciduous) || sp.evergreen) return 'evergreen';
   if (st.flower > 0.3 && st.grow < 0.5) return 'flowering (bare)';
   if (st.grow === 0) return 'bare';
   if (st.flower > 0.3) return 'flowering';

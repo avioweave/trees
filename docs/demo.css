@@ -22,3 +22,5 @@ canvas { display: block; width: 100%; height: 100%; outline: none; }
 #labels span { position: absolute; transform: translate(-50%, 0); font-size: 11px; color: #fff; text-shadow: 0 0 3px #000, 0 0 2px #000; white-space: nowrap; }
 @media (max-width: 960px) { .help { display: none; } }
 @media (max-width: 700px) { .bar { font-size: 12px; } }
+.classic .bar .nat { display: none; }
+.bar #wind { max-width: 200px; }

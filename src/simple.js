@@ -17,6 +17,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeCanvas } from './canvas.js';
+import { WIND_GLSL, windProjectVertex, windUniforms } from './shading/wind.js';
 
 export const SIMPLE_MODELS = ['con', 'col', 'leaf', 'tall', 'bare0', 'bare1', 'bare2'];
 export const LEAF_NONE = 0.02, LEAF_FULL = 0.97;
@@ -180,9 +181,11 @@ export function bleedTwigs(rgba, size) {
 const NOISE = 'float simpleNoise(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }';
 
 // leaf crowns / cones: per-instance colour x vertex colour, per-instance leaf cover (iCover) as a dither keep share
-export function makeLeafMaterial() {
+// wind (added after v0.1.0, optional): a Wind bends the whole archetype like the impostors (shading/wind.js)
+export function makeLeafMaterial({ wind = null } = {}) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = (sh) => {
+    if (wind) windPatch(sh, wind);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\n attribute float iCover; varying float vCover;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n vCover = iCover;');
@@ -190,7 +193,7 @@ export function makeLeafMaterial() {
       .replace('#include <common>', `#include <common>\n varying float vCover;\n ${NOISE}`)
       .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n if (simpleNoise(gl_FragCoord.xy) >= vCover) discard;');
   };
-  m.customProgramCacheKey = () => 'avioweave-trees-simple-leaf-v1';
+  m.customProgramCacheKey = () => 'avioweave-trees-simple-leaf-v1' + (wind ? '-wind' : '');
   return m;
 }
 
@@ -210,10 +213,11 @@ const BARE_HASH = `
     float lod = max(0.0, floor(log2(max(fp, 1e-6)) + 0.5));      // the mip level the sampler is reading
     return bareHash(floor(t / exp2(lod)) + vec2(seed * 613.0, lod * 97.0));
   }`;
-export function makeBareMaterial(tex, { a2c = false } = {}) {
+export function makeBareMaterial(tex, { a2c = false, wind = null } = {}) {
   const m = new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide });
   m.alphaToCoverage = a2c;
   m.onBeforeCompile = (sh) => {
+    if (wind) windPatch(sh, wind);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\n varying float vSeed;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -238,6 +242,13 @@ export function makeBareMaterial(tex, { a2c = false } = {}) {
           normal *= faceDirection;
         #endif`);
   };
-  m.customProgramCacheKey = () => 'avioweave-trees-simple-bare-v2' + (a2c ? '-a2c' : '');
+  m.customProgramCacheKey = () => 'avioweave-trees-simple-bare-v2' + (a2c ? '-a2c' : '') + (wind ? '-wind' : '');
   return m;
+}
+
+function windPatch(sh, wind) {
+  Object.assign(sh.uniforms, windUniforms(wind));
+  sh.vertexShader = sh.vertexShader
+    .replace('#include <common>', '#include <common>\n' + WIND_GLSL)
+    .replace('#include <project_vertex>', windProjectVertex('1.0', 'transformed.y'));
 }

@@ -32,7 +32,7 @@ console.log('renderer:', meta.gpu);
 
 const fails = [];
 const set = (s, look) => page.evaluate(([s, look]) => {
-  window.demo.set({ night: false, lights: false, seed: 0, ...s });
+  window.demo.set({ night: false, lights: false, seed: 0, look: 'natural', light: 'noon', wind: 'beaufort-0', speed: 0, region: 'virginia', ...s });
   if (look) window.demo.look(look[0], look[1]);
   window.demo.render(0.05); window.demo.render(0.05);
   return { ...window.demo.info(), px: window.demo.treePixels() };
@@ -69,6 +69,22 @@ for (const sp of quick ? ['red_maple'] : meta.species) {
 }
 console.log(`season views: ${n} renders`);
 
+// v0.2.0: classic look still draws; every light preset; wind presets move things and storms make particles
+for (const look of ['classic', 'natural']) for (const light of ['noon', 'against', 'overcast', 'sunset']) {
+  const info = await set({ view: 'tree', species: 'red_oak', season: 'summer', look, light });
+  if (info.px.share < 0.002 || info.px.colors < 8) fails.push(`tree ${look} ${light}: blank`);
+}
+for (const [w, speed] of [['beaufort-4', 6.9], ['beaufort-9', 22.6], ['hurricane-5', 77.1]]) {
+  const info = await page.evaluate(([w, speed]) => {
+    window.demo.set({ view: 'forest', region: 'florida', season: 'summer', look: 'natural', wind: w, speed, particles: true });
+    for (let i = 0; i < 40; i++) window.demo.render(0.1);
+    return { ...window.demo.info(), particles: window.demo.particles.stats.active, strip: window.demo.wind.strip, px: window.demo.treePixels() };
+  }, [w, speed]);
+  console.log('wind', w, 'particles', info.particles, 'strip', info.strip.toFixed(2), 'cover', (info.px.share * 100).toFixed(1) + '%');
+  if (info.px.share < 0.01) fails.push(`forest wind ${w}: blank`);
+  if (speed > 20 && !(info.particles > 0)) fails.push(`forest wind ${w}: no storm particles`);
+  if (speed > 25 && !(info.strip > 0)) fails.push(`forest wind ${w}: no leaf stripping`);
+}
 await shot('gallery-summer', { view: 'gallery', season: 'summer' });
 await shot('gallery-fall', { view: 'gallery', season: 'fall' });
 await shot('seasons-sugar-maple', { view: 'seasons', species: 'sugar_maple' });

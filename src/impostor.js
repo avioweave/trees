@@ -17,6 +17,9 @@
 import * as THREE from 'three';
 import { FORMS, generateTree, hash32, mulberry32 } from './generator.js';
 import { DITHER_GLSL } from './render.js';
+import { WIND_GLSL, windUniforms } from './shading/wind.js';
+import { LEAF_LIGHT_PARS, LEAF_SKY_TRANSMISSION } from './shading/leaf-light.js';
+import { canopyAO } from './shading/canopy.js';
 
 export const CELL_PX = 128, GRID = 16, CELLS_PER_SP = 6, VIEWS = 4;
 const ATLAS_PX = CELL_PX * GRID;
@@ -61,12 +64,59 @@ const BAKE_FS = `
     }
   }`;
 
+// natural look (added after v0.1.0): { natural: true, slots: n } makes the atlas as tall as n species need (no 42
+// species limit) and bakes a second target, `aux`, in the same layout: RG = surface normal (bake camera space),
+// B = sky visibility (crown density AO), A = depth along the view (crown-local), so mid / far impostors light like
+// the near trees; slotParams[slot] = (leaf thinness, sheen, trunk flex, crown kappa) per baked species.
+// natural look: normal (bake-camera space), sky visibility, depth along the view
+const BAKE_AUX_VS = `
+  #include <common>
+  #include <logdepthbuf_pars_vertex>
+  attribute float aKind; attribute vec3 aPivot; attribute float aAO;
+  uniform float uCardScale;
+  varying vec2 vUv; varying float vKind; varying vec3 vNV; varying float vVZ; varying float vAO; varying vec3 vObj;
+  void main() {
+    vec3 p = (aKind > 0.5 && aKind < 2.5) ? aPivot + (position - aPivot) * uCardScale : position;
+    vUv = uv; vKind = aKind; vAO = aAO; vObj = p;
+    vNV = normalize((viewMatrix * modelMatrix * vec4(normal, 0.0)).xyz);
+    vec4 mv = modelViewMatrix * vec4(p, 1.0);
+    vVZ = mv.z;
+    gl_Position = projectionMatrix * mv;
+    #include <logdepthbuf_vertex>
+  }`;
+const BAKE_AUX_FS = `
+  #include <common>
+  #include <logdepthbuf_pars_fragment>
+  uniform sampler2D map; uniform vec4 uClip; uniform int uNoBark; uniform vec2 uDepth;
+  varying vec2 vUv; varying float vKind; varying vec3 vNV; varying float vVZ; varying float vAO; varying vec3 vObj;
+  void main() {
+    #include <logdepthbuf_fragment>
+    if (uClip.w > 0.0 && distance(vObj, uClip.xyz) > uClip.w) discard;
+    int k = int(vKind + 0.5);
+    if (k == 0 && uNoBark == 1) discard;
+    vec4 t = texture2D(map, vUv);
+    if (k != 0 && t.a < 0.42) discard;
+    vec3 n = normalize(vNV);
+    gl_FragColor = vec4(n.xy * 0.5 + 0.5, clamp(vAO, 0.0, 1.0), clamp((vVZ + uDepth.x) * uDepth.y + 0.5, 0.0, 1.0));
+  }`;
+
 export class TreeAtlas {
-  constructor(renderer, leafAtlas) {
+  constructor(renderer, leafAtlas, { natural = false, slots = 42 } = {}) {
     this.renderer = renderer;
-    this.rt = new THREE.WebGLRenderTarget(ATLAS_PX, ATLAS_PX, {
-      depthBuffer: true, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter,
-    });
+    this.natural = natural;
+    this.rows = natural ? Math.max(1, Math.ceil(slots * CELLS_PER_SP / GRID)) : GRID;
+    this.capacity = Math.floor(this.rows * GRID / CELLS_PER_SP);
+    const opt = { depthBuffer: true, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter };
+    this.rt = new THREE.WebGLRenderTarget(ATLAS_PX, natural ? this.rows * CELL_PX : ATLAS_PX, opt);
+    if (natural) {
+      this.aux = new THREE.WebGLRenderTarget(ATLAS_PX, this.rows * CELL_PX, opt);
+      this.aux.texture.name = 'tree-impostor-aux';
+      this.auxMat = new THREE.ShaderMaterial({
+        uniforms: { map: { value: leafAtlas }, uClip: { value: new THREE.Vector4() }, uNoBark: { value: 0 }, uCardScale: { value: 1 }, uDepth: { value: new THREE.Vector2(2, 0.25) } },
+        vertexShader: BAKE_AUX_VS, fragmentShader: BAKE_AUX_FS, side: THREE.DoubleSide, blending: THREE.NoBlending,
+      });
+      this.slotParams = Array.from({ length: this.capacity }, () => new THREE.Vector4(0.85, 0.05, 1, 2.3));
+    }
     this.rt.texture.name = 'tree-impostor-atlas';
     this.mat = new THREE.ShaderMaterial({
       uniforms: { map: { value: leafAtlas }, uPass: { value: 0 }, uClip: { value: new THREE.Vector4() }, uNoBark: { value: 0 }, uCardScale: { value: 1 } },
@@ -81,16 +131,21 @@ export class TreeAtlas {
   }
 
   // slot info: { slot, side: [halfW, y0, y1], top: [r, yTop] }
-  info(sp, nearGeo) {
+  info(sp, nearGeo, traits = null) {
     let s = this.slots.get(sp.id);
-    if (!s) { s = this.bake(sp, nearGeo); this.slots.set(sp.id, s); }
+    if (!s) {
+      s = this.bake(sp, nearGeo);
+      this.slots.set(sp.id, s);
+      if (this.natural && traits) this.slotParams[s.slot].set(traits.thin, traits.sheen, traits.flex, traits.kappa);
+    }
     return s;
   }
 
   bake(sp, geo) {
     const t0 = performance.now();
     const slot = this.next++;
-    if (slot * CELLS_PER_SP + CELLS_PER_SP > GRID * GRID) throw new Error('tree atlas full');
+    if (slot * CELLS_PER_SP + CELLS_PER_SP > GRID * this.rows) throw new Error('tree atlas full');
+    if (this.natural && !geo.getAttribute('aAO')) geo.setAttribute('aAO', new THREE.Float32BufferAttribute(canopyAO(geo), 1));
     const r = this.renderer, gl = r.getContext();
     const prevRT = r.getRenderTarget(), prevAuto = r.autoClear;
     const prevCol = r.getClearColor(new THREE.Color()), prevA = r.getClearAlpha();
@@ -113,7 +168,7 @@ export class TreeAtlas {
     r.state.buffers.depth.setMask(true);
     r.setRenderTarget(this.rt);
     const cam = this.cam;
-    const cell = (c, setCam, clip) => {
+    const cell = (c, setCam, clip, depth) => {
       const cx = (slot * CELLS_PER_SP + c) % GRID, cy = Math.floor((slot * CELLS_PER_SP + c) / GRID);
       this.rt.viewport.set(cx * CELL_PX, cy * CELL_PX, CELL_PX, CELL_PX);
       this.rt.scissor.set(cx * CELL_PX, cy * CELL_PX, CELL_PX, CELL_PX);
@@ -132,6 +187,21 @@ export class TreeAtlas {
         r.render(this.scene, cam);
       }
       gl.colorMask(true, true, true, true);
+      if (this.aux) {
+        // natural: normal / sky visibility / depth of the front-most surface, same cell of the aux target
+        this.aux.viewport.copy(this.rt.viewport); this.aux.scissor.copy(this.rt.scissor); this.aux.scissorTest = true;
+        r.setRenderTarget(this.aux);
+        r.clear(true, true, false);
+        const A = this.auxMat.uniforms;
+        A.uClip.value.copy(clip || new THREE.Vector4(0, 0, 0, 0));
+        A.uNoBark.value = this.mat.uniforms.uNoBark.value; A.uCardScale.value = this.mat.uniforms.uCardScale.value;
+        A.uDepth.value.set(...(depth || [2, 0.25]));
+        mesh.material = this.auxMat;
+        r.render(this.scene, cam);
+        mesh.material = this.mat;
+        this.aux.scissorTest = false;
+        r.setRenderTarget(this.rt);
+      }
     };
     // side views: tree rotated by -k * 45 deg, camera on +z looking at the trunk axis; frame [-halfW, halfW] x [y0, y1]
     // squeezed into the square cell
@@ -140,14 +210,14 @@ export class TreeAtlas {
         mesh.rotation.set(0, -k * Math.PI / 4, 0); mesh.updateMatrixWorld(true);
         Object.assign(cam, { left: -halfW, right: halfW, bottom: y0, top: y1, near: 0.01, far: 4 });
         cam.position.set(0, 0, 2); cam.up.set(0, 1, 0); cam.lookAt(0, 0, 0);
-      });
+      }, null, [2, 0.5 / halfW]);
     }
     // top view: camera above looking down, tree-local +x to the right, -z up the image
     cell(4, () => {
       mesh.rotation.set(0, 0, 0); mesh.updateMatrixWorld(true);
       Object.assign(cam, { left: -halfW, right: halfW, bottom: -halfW, top: halfW, near: 0.01, far: 4 });
       cam.position.set(0, 2.5, 0); cam.up.set(0, 0, -1); cam.lookAt(0, 0, 0);
-    });
+    }, null, [2.5 - y1 / 2, 0.5 / Math.max(halfW, y1)]);
     // foliage cluster close-up: the densest spot of leaf cards (most card pivots within rc), clipped to a sphere
     const F = FORMS[sp.form];
     const rc = Math.max(0.07, Math.min(0.16, F.crown * 0.4));
@@ -167,11 +237,12 @@ export class TreeAtlas {
       mesh.rotation.set(0, 0, 0); mesh.updateMatrixWorld(true);
       Object.assign(cam, { left: -rc, right: rc, bottom: -rc, top: rc, near: 0.01, far: 6 });
       cam.position.set(best[0], best[1], best[2] + 2); cam.up.set(0, 1, 0); cam.lookAt(best[0], best[1], best[2]);
-    }, new THREE.Vector4(best[0], best[1], best[2], rc * 1.15));
+    }, new THREE.Vector4(best[0], best[1], best[2], rc * 1.15), [2, 0.5 / rc]);
     this.mat.uniforms.uNoBark.value = 0;
     this.mat.uniforms.uCardScale.value = 1;
     this.rt.scissorTest = false;
     this.scene.remove(mesh);
+    if (this.aux) this.aux.scissorTest = false;
     r.setRenderTarget(prevRT);
     r.autoClear = prevAuto;
     r.setClearColor(prevCol, prevA);
@@ -451,5 +522,186 @@ export function makeCardMaterial(atlasTex, far) {
         #endif`);
   };
   m.customProgramCacheKey = () => 'avioweave-trees-card-v1-' + (far ? 'far' : 'mid');
+  return m;
+}
+
+// ---------------------------------------------------------------- natural material (added after v0.1.0)
+// Mid crowns and far billboards lit like the near trees (shading/leaf-light.js): the normal, sky visibility and
+// depth come from the aux bake, the crown ellipsoid from the per-instance frame (iFrame / iSp), and the species'
+// leaf optics and trunk flex from atlas.slotParams by slot. Impostors bend as a whole with the same gusts as the near
+// trees (shading/wind.js awTrunk); mid leaf clusters also sway like near branches.
+export function makeNaturalCardMaterial(atlas, far, { wind = null } = {}) {
+  const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
+  const GY = atlas.rows.toFixed(1), NS = atlas.capacity;
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uAtlas = { value: atlas.rt.texture };
+    sh.uniforms.uAux = { value: atlas.aux.texture };
+    sh.uniforms.uSlotA = { value: atlas.slotParams };
+    Object.assign(sh.uniforms, windUniforms(wind));
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', `#include <common>
+        attribute float aKind; attribute float aView;
+        attribute vec4 iLeaf; attribute vec4 iSummer; attribute vec3 iFlower; attribute vec4 iState;
+        attribute vec4 iSp; attribute vec4 iFrame; attribute vec4 iJit;
+        uniform vec4 uSlotA[${NS}];
+        varying vec2 vLocal; varying float vKind; varying vec4 vSt; varying vec4 vLeaf; varying vec4 vSum; varying vec3 vFlw;
+        varying vec3 vBark; varying vec2 vFadeR; varying float vSlot; varying float vView; varying float vHue;
+        varying vec4 vSP; varying vec3 vCrownP; varying vec3 vCrownRK; varying vec3 vAxR; varying vec3 vAxU; varying vec3 vAxF; varying vec3 vDepthAx; varying vec2 vDepthS;
+        ${WIND_GLSL}`)
+      .replace('#include <project_vertex>', `
+        mat4 cWM = modelMatrix * instanceMatrix;
+        vec3 ctr = (cWM * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+        vec3 ix = (cWM * vec4(1.0, 0.0, 0.0, 0.0)).xyz;
+        vec3 iz = (cWM * vec4(0.0, 0.0, 1.0, 0.0)).xyz;
+        float sy = length(cWM[1].xyz);
+        float sxz = 0.5 * (length(ix) + length(iz));
+        vec3 rx = normalize(ix), rz = normalize(iz);
+        vSP = uSlotA[int(floor(iSp.x) + 0.5)];
+        float flex = vSP.z;
+        // crown ellipsoid from the baked frame: crown base fraction .. top, half width
+        float cb = fract(iSp.x), y0 = iFrame.y, y1 = iFrame.z;
+        float yc = y0 + (y1 - y0) * (cb + (1.0 - cb) * 0.5);
+        vec2 R = vec2(iFrame.x * 0.92 * sxz, max(0.05, (y1 - y0) * (1.0 - cb) * 0.55) * sy);
+        vec3 wp;
+        float yn;
+        ${far ? `
+        vec3 toC = cameraPosition - ctr;
+        vec2 hz = normalize(toC.xz + vec2(1e-4, 0.0));
+        if (aKind < 5.5) {
+          vec3 right = vec3(hz.y, 0.0, -hz.x);
+          float ynf = position.y < 0.25 ? 0.0 : (position.y < 0.75 ? fract(iSp.x) : 1.0);
+          vLocal = vec2(position.x * 0.5 + 0.5, ynf);
+          yn = mix(y0, y1, ynf);
+          wp = ctr + right * (position.x * iFrame.x * sxz) + vec3(0.0, yn * sy, 0.0);
+          float a = atan(dot(vec3(hz.x, 0.0, hz.y), rx), dot(vec3(hz.x, 0.0, hz.y), rz));
+          vView = mod(a / 0.78539816, 8.0);
+          vAxR = right; vAxU = vec3(0.0, 1.0, 0.0); vAxF = vec3(hz.x, 0.0, hz.y);
+          vDepthS = vec2(0.5 / iFrame.x, 0.0);
+          vDepthAx = vAxF * sxz;
+        } else {
+          yn = iJit.y;
+          wp = ctr + (rx * position.x + rz * position.z) * iFrame.w * sxz * 1.12 + vec3(0.0, yn * sy, 0.0);
+          vView = 0.0;
+          vAxR = rx; vAxU = -rz; vAxF = vec3(0.0, 1.0, 0.0);
+          vDepthS = vec2(0.5 / max(iFrame.x, y1), y1 * 0.5 - iJit.y);
+          vDepthAx = vAxF * sy;
+        }
+        vec3 nW = normalize(vec3(hz.x, 0.0, hz.y) * 0.75 + vec3(0.0, 0.65, 0.0));
+        float down = clamp(-normalize(-toC).y, 0.0, 1.0);
+        vKind = aKind < 5.5 ? (down > 0.77 ? -1.0 : aKind) : (down < 0.26 ? -1.0 : aKind);
+        ` : `
+        yn = transformed.y;
+        wp = (cWM * vec4(transformed, 1.0)).xyz;
+        if (aKind > 4.5 && aKind < 5.5 || aKind < 0.5 || aKind > 3.5 && aKind < 4.5) { vAxR = rx; vAxU = vec3(0.0, 1.0, 0.0); vAxF = rz; }
+        if (aKind > 6.5) {
+          bool q1 = aView > 1.0;
+          vAxR = q1 ? -rz : rx; vAxU = vec3(0.0, 1.0, 0.0); vAxF = q1 ? rx : rz;
+        }
+        vDepthS = vec2(aKind > 6.5 ? 0.5 / iFrame.x : 0.0, 0.0);
+        vDepthAx = vAxF * sxz;
+        vKind = aKind;
+        if (aKind > 3.5 && aKind < 4.5) {
+          float rr = length(transformed.xz) / max(iFrame.x, 0.01);
+          wp += awBranch(ctr.xz, wp, sy, rr, flex, fract(dot(position, vec3(17.13, 31.71, 11.37))));
+        }
+        vec3 nW = normalize((cWM * vec4(objectNormal, 0.0)).xyz);
+        `}
+        wp += awTrunk(ctr.xz, sy, yn, flex);
+        vec3 cen = ctr + vec3(0.0, yc * sy, 0.0) + awTrunk(ctr.xz, sy, yc, flex);
+        float cover = iState.x * (1.0 - max(iState.z, uWindB.z));
+        vCrownRK = vec3(R, vSP.w * max(0.12, cover));
+        vCrownP = (wp - cen) / vec3(R.x, R.y, R.x);
+        vDepthAx /= vec3(R.x, R.y, R.x);
+        vec4 mvPosition = viewMatrix * vec4(wp, 1.0);
+        gl_Position = projectionMatrix * mvPosition;
+        vFadeR = iJit.zw;
+        if (vKind < 0.0) gl_Position = vec4(0.0, 0.0, -2.0, 1.0);
+        vNormal = normalize((viewMatrix * vec4(nW, 0.0)).xyz);
+      `)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        if (aKind > 6.5) transformed = vec3(position.x * iFrame.x, mix(iFrame.y, iFrame.z, position.y), position.z * iFrame.x);
+        vView = aView;
+        vLocal = uv; vSt = iState; vLeaf = iLeaf; vSum = iSummer; vFlw = iFlower; vBark = iSp.yzw * iLeaf.w; vSlot = floor(iSp.x); vHue = iJit.x;`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+        uniform sampler2D uAtlas; uniform sampler2D uAux;
+        varying vec2 vLocal; varying float vKind; varying vec4 vSt; varying vec4 vLeaf; varying vec4 vSum; varying vec3 vFlw;
+        varying vec3 vBark; varying vec2 vFadeR; varying float vSlot; varying float vView; varying float vHue;
+        varying vec4 vSP; varying vec3 vCrownP; varying vec3 vCrownRK; varying vec3 vAxR; varying vec3 vAxU; varying vec3 vAxF; varying vec3 vDepthAx; varying vec2 vDepthS;
+        ${DITHER_GLSL}
+        vec2 cellUV(float c, vec2 uv) {
+          c = floor(c + 0.5);
+          float cx = mod(c, ${GRID}.0), cy = floor(c / ${GRID}.0);
+          return (vec2(cx, cy) + clamp(uv, 0.01, 0.99)) / vec2(${GRID}.0, ${GY});
+        }
+        vec4 cellTex(sampler2D s, float c, vec2 uv) {
+          vec2 g = vec2(${GRID}.0, ${GY});
+          return textureGrad(s, cellUV(c, uv), dFdx(vLocal) / g, dFdy(vLocal) / g);
+        }
+        vec3 treeNW = vec3(0.0); float treeAO = 1.0, treeIsLeaf = 0.0, treeDepth = 0.0; bool treeBaked = false;`)
+      .replace('#include <lights_lambert_pars_fragment>', LEAF_LIGHT_PARS)
+      .replace('#include <map_fragment>', `
+        float dth = treeDither(gl_FragCoord.xy);
+        if (vKind < 0.0 || dth < vFadeR.x || dth >= 1.0 - vFadeR.y) discard;
+        float grow = vSt.x, flw = vSt.y, drop = max(vSt.z, uWindB.z), snow = vSt.w;
+        vec3 col; float snowAmt;
+        if (vKind < 0.5) {
+          col = vBark * 0.6; snowAmt = snow * 0.3; treeAO = 0.75;
+        } else {
+          float base = vSlot * ${CELLS_PER_SP}.0;
+          float c; vec2 uv = vLocal; float mirror = 1.0;
+          if (vKind > 6.5) c = base + vView;
+          else if (vKind > 5.5) c = base + 4.0;
+          else if (vKind > 4.5) {
+            float v0 = floor(vView), f = vView - v0;
+            float v = mod(v0 + (dth < f ? 1.0 : 0.0), 8.0);
+            if (v >= 4.0) { v -= 4.0; uv.x = 1.0 - uv.x; mirror = -1.0; }
+            c = base + v;
+          } else c = base + 5.0;
+          vec4 t = cellTex(uAtlas, c, uv);
+          vec4 ax = cellTex(uAux, c, uv);
+          float lr = (t.r - 0.03) / 0.97;
+          bool leaf = t.r > 0.03 && lr >= drop - 0.001 && fract(lr * 17.13) < grow * (0.4 + 0.6 * grow) * 1.15;
+          bool flower = t.b > 0.03 && (t.b - 0.03) / 0.97 <= flw * 1.05;
+          float cover = grow * (1.0 - drop);
+          bool bark = t.g > 0.75;
+          bool twig = !bark && t.g > 0.03 && ((t.g - 0.05) / 0.6) * 0.9 < 1.0 - cover && fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) < 0.4;
+          float shade = clamp(t.a * 1.15, 0.2, 1.0);
+          if (flower) { col = vFlw; snowAmt = snow * 0.4; }
+          else if (leaf) {
+            float turn = clamp(vSum.w * 1.35 - lr * 0.35, 0.0, 1.0);
+            col = mix(vSum.rgb, vLeaf.rgb, turn) * (0.75 + 0.35 * shade);
+            snowAmt = snow * smoothstep(0.45, 0.85, shade) * (0.3 + 0.45 * lr);
+          } else if (bark || twig) { col = vBark * (bark ? 0.6 : 0.75); snowAmt = snow * (bark ? 0.25 : 0.12); }
+          else discard;
+          if (vKind > 5.5 && vKind < 6.5) snowAmt = max(snowAmt, snow * 0.7);
+          treeIsLeaf = (leaf || flower) ? 1.0 : 0.0;
+          treeAO = mix(0.3, 1.0, ax.b);
+          if (vKind > 4.5 || vKind > 6.5) {
+            vec2 nxy = ax.rg * 2.0 - 1.0;
+            nxy.x *= mirror;
+            float nz = sqrt(max(0.0, 1.0 - dot(nxy, nxy)));
+            treeNW = normalize(vAxR * nxy.x + vAxU * nxy.y + vAxF * nz * (gl_FrontFacing ? 1.0 : -1.0));
+            treeBaked = true;
+            if (vDepthS.x > 0.0) treeDepth = (ax.a - 0.5) / vDepthS.x + vDepthS.y;
+          }
+        }
+        col *= vec3(1.0 + vHue, 1.0, 1.0 - vHue);
+        diffuseColor.rgb = mix(col, vec3(0.93, 0.95, 1.0), clamp(snowAmt * 1.1, 0.0, 0.8));
+      `)
+      .replace('#include <color_fragment>', '')
+      .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
+        #ifdef DOUBLE_SIDED
+          normal *= faceDirection;
+        #endif
+        if (treeBaked) normal = normalize((viewMatrix * vec4(treeNW, 0.0)).xyz);`)
+      .replace('#include <lights_lambert_fragment>', `#include <lights_lambert_fragment>
+        tLeaf = treeIsLeaf; tThin = vSP.x; tSheen = vSP.y; tAO = treeAO;
+        tCrownP = vCrownP + vDepthAx * treeDepth; tCrownR = vCrownRK.xy; tKappa = vCrownRK.z;`)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        ${LEAF_SKY_TRANSMISSION}`)
+      .replace('uniform sampler2D uAtlas;', 'uniform sampler2D uAtlas; uniform vec4 uWindB;');
+  };
+  m.customProgramCacheKey = () => `avioweave-trees-card-natural-v1-${far ? 'far' : 'mid'}-${atlas.rows}${wind ? '-wind' : ''}`;
   return m;
 }

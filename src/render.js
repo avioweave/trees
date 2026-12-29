@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { FORMS } from './generator.js';
 import { mulberry32 } from './generator.js';
 import { makeCanvas } from './canvas.js';
+import { WIND_GLSL, windUniforms } from './shading/wind.js';
+import { LEAF_LIGHT_PARS, LEAF_SKY_TRANSMISSION } from './shading/leaf-light.js';
 
 // screen-space dither threshold shared by every tree level (impostor.js uses it too): two levels fading
 // over the same distance band keep complementary pixels
@@ -12,6 +14,8 @@ export const DITHER_GLSL = `
 
 // atlas cells (4 x 4, 256 px each)
 export const CELL = { bark: 0, broad: 1, lobed: 2, palmate: 3, compound: 4, needle: 5, scale: 6, twig: 7, blossom: 8 };
+// cells drawn only in the extended atlas (makeAtlas({ extra: true }), the 'natural' look): palm fans
+export const CELL_EXTRA = { fan: 9 };
 const GRID = 4;
 
 function cellUV(cell) {
@@ -20,7 +24,7 @@ function cellUV(cell) {
   return [cx / GRID, 1 - (cy + 1) / GRID, (cx + 1) / GRID, 1 - cy / GRID];
 }
 
-export function makeAtlas() {
+export function makeAtlas({ extra = false } = {}) {
   const S = 256, N = GRID;
   const cv = makeCanvas(S * N, S * N);
   const g = cv.getContext('2d');
@@ -104,12 +108,35 @@ export function makeAtlas() {
       g.fillStyle = '#e8d890'; g.beginPath(); g.arc(x, y, s * 0.25, 0, Math.PI * 2); g.fill();
     }
   });
+  if (extra) drawExtraCells(g, at, S, mulberry32(4242), shade);
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
   tex.generateMipmaps = true;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   return tex;
+}
+
+// extended atlas cells (added after v0.1.0; never drawn in the classic atlas, so its pixels stay the sim's)
+function drawExtraCells(g, at, S, R, shade) {
+  // fan: a costapalmate palm frond, narrow folded segments radiating from the petiole tip, split at their ends
+  at(CELL_EXTRA.fan, () => {
+    const cx = S / 2, cy = S * 0.62, nSeg = 34;
+    g.strokeStyle = '#9a9070'; g.lineWidth = 5; g.beginPath(); g.moveTo(cx, S); g.lineTo(cx, cy); g.stroke();
+    for (let i = 0; i < nSeg; i++) {
+      const a = -Math.PI * (0.03 + 0.94 * i / (nSeg - 1)) + (R() - 0.5) * 0.04;
+      const L = S * (0.36 + 0.1 * Math.sin(Math.PI * i / (nSeg - 1))) * (0.92 + 0.12 * R());
+      const w = 0.045, a2 = a + (R() - 0.5) * 0.18;
+      g.fillStyle = shade();
+      g.beginPath(); g.moveTo(cx, cy);
+      g.lineTo(cx + Math.cos(a - w) * L * 0.8, cy + Math.sin(a - w) * L * 0.8);
+      g.lineTo(cx + Math.cos(a2 - w * 0.3) * L, cy + Math.sin(a2 - w * 0.3) * L);
+      g.lineTo(cx + Math.cos(a) * L * 0.86, cy + Math.sin(a) * L * 0.86);
+      g.lineTo(cx + Math.cos(a2 + w * 0.3) * L * 1.02, cy + Math.sin(a2 + w * 0.3) * L * 1.02);
+      g.lineTo(cx + Math.cos(a + w) * L * 0.8, cy + Math.sin(a + w) * L * 0.8);
+      g.closePath(); g.fill();
+    }
+  });
 }
 
 const BARK_SIDES = [6, 4, 3];
@@ -151,7 +178,7 @@ export function buildGeometry(tree, sp, lod) {
       idx.push(i0, j0, i1, i1, j0, j1);
     }
   }
-  const leafCell = CELL[sp.card] ?? CELL.broad;
+  const leafCell = CELL[sp.card] ?? CELL_EXTRA[sp.card] ?? CELL.broad;
   const n0 = new THREE.Vector3(), t1 = new THREE.Vector3(), t2 = new THREE.Vector3();
   for (const c of tree.cards) {
     const cell = c.kind === 1 ? (lod === 2 && sp.kind !== 'conifer' ? CELL.broad : leafCell) : c.kind === 2 ? CELL.blossom : CELL.twig;
@@ -194,7 +221,8 @@ export function buildGeometry(tree, sp, lod) {
 // options.outwardLight (default false = AvioWeave Sim's look): light both faces of every leaf card from its
 // crown-outward normal, as the impostor material does; without it a card seen from behind takes the flipped normal
 // and reads near black against the sky.
-export function makeTreeMaterial(atlas, { outwardLight = false } = {}) {
+export function makeTreeMaterial(atlas, { outwardLight = false, look = 'classic', wind = null } = {}) {
+  if (look === 'natural') return makeNaturalTreeMaterial(atlas, wind);
   const m = new THREE.MeshLambertMaterial({ map: atlas, vertexColors: true, alphaTest: 0.42, side: THREE.DoubleSide });
   m.alphaToCoverage = true;
   m.onBeforeCompile = (sh) => {
@@ -242,6 +270,89 @@ export function makeTreeMaterial(atlas, { outwardLight = false } = {}) {
     }
   };
   m.customProgramCacheKey = () => 'avioweave-trees-v2' + (outwardLight ? '-out' : '');
+  return m;
+}
+
+// 'natural' look (added after v0.1.0): the canopy lighting of shading/leaf-light.js and the wind of shading/wind.js.
+// Needs the natural geometry layout (shading/canopy.js canopyGeometry). wind: a Wind (its shared uniforms), or null
+// for still trees.
+export function makeNaturalTreeMaterial(atlas, wind = null) {
+  const m = new THREE.MeshLambertMaterial({ map: atlas, vertexColors: true, alphaTest: 0.42, side: THREE.DoubleSide });
+  m.alphaToCoverage = true;
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, windUniforms(wind));
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', `#include <common>
+        attribute vec4 aKind; attribute vec4 aPivot; attribute vec4 aCrown;
+        attribute vec4 iLeaf; attribute vec4 iSummer; attribute vec3 iFlower; attribute vec4 iState;
+        attribute vec2 iFade;
+        varying float vSnow; varying vec2 vFade; varying vec4 vTL; varying vec3 vCrownP; varying vec3 vCrownRK;
+        ${WIND_GLSL}`)
+      .replace('#include <begin_vertex>', `
+        float kind = floor(aKind.x + 0.001), aRand = clamp((aKind.x - kind) / 0.98, 0.0, 0.999);
+        float kScale = 1.0;
+        float grow = iState.x, flw = iState.y, drop = iState.z, snow = iState.w;
+        float lost = max(drop, uWindB.z);                     // fallen leaves and leaves stripped by storm winds
+        vec3 tint = color.rgb * iLeaf.w;
+        if (kind > 0.5 && kind < 1.5) {
+          kScale = grow * (1.0 - step(aRand, lost - 0.001));
+          float turn = clamp(iSummer.w * 1.35 - aRand * 0.35, 0.0, 1.0);
+          tint = mix(iSummer.rgb, iLeaf.rgb, turn) * color.rgb;
+        } else if (kind > 1.5 && kind < 2.5) {
+          kScale = step(aRand, flw * 1.05) * (0.55 + 0.45 * flw) * (1.0 - step(aRand, uWindB.z * 1.1 - 0.001));
+          tint = iFlower * color.rgb;
+        } else if (kind > 2.5) {
+          float cover = grow * (1.0 - drop);
+          kScale = step(aRand * 0.9, 1.0 - cover);
+          tint = color.rgb * iLeaf.w;
+        }
+        vec3 transformed = aPivot.xyz + (position - aPivot.xyz) * kScale;
+        mat4 treeIM = mat4(1.0);
+        #ifdef USE_INSTANCING
+          treeIM = instanceMatrix;
+        #endif
+        mat4 treeWM = modelMatrix * treeIM;
+        if (kind > 0.5 && kind < 2.5) {
+          vec3 wpv = (treeWM * vec4(aPivot.xyz, 1.0)).xyz;
+          transformed += normalize(objectNormal) * awFlutter(aRand, aPivot.w, wpv) * length(position - aPivot.xyz) * kScale;
+        }
+        vSnow = snow * smoothstep(0.05, 0.6, normalize(objectNormal).y) * (kind > 2.5 ? 0.6 : kind > 0.5 ? 0.3 + 0.45 * aRand : 1.0);
+        vColor = vec4(tint, 1.0);
+        vFade = iFade;
+        float leafCover = grow * (1.0 - lost);
+        vTL = vec4(kind > 0.5 && kind < 2.5 ? 1.0 : 0.0, aKind.y, aKind.z, color.a);`)
+      .replace('#include <project_vertex>', `
+        vec4 treeWP = treeWM * vec4(transformed, 1.0);
+        vec3 treeBase = (treeWM * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+        float treeH = length(treeWM[1].xyz), treeS = 0.5 * (length(treeWM[0].xyz) + length(treeWM[2].xyz));
+        float treeR = length(transformed.xz) / max(aCrown.y, 0.01);
+        vec3 treeOff = awTrunk(treeBase.xz, treeH, transformed.y, aKind.w);
+        treeOff += awBranch(treeBase.xz, treeWP.xyz, treeH, treeR * smoothstep(0.08, 0.45, transformed.y), aKind.w, fract(dot(aPivot.xyz, vec3(17.13, 31.71, 11.37))));
+        treeWP.xyz += treeOff;
+        vec4 mvPosition = viewMatrix * treeWP;
+        gl_Position = projectionMatrix * mvPosition;
+        vec3 treeC = (treeWM * vec4(0.0, aCrown.x, 0.0, 1.0)).xyz + awTrunk(treeBase.xz, treeH, aCrown.x, aKind.w);
+        vCrownRK = vec3(aCrown.y * treeS, aCrown.z * treeH, aCrown.w * max(0.12, leafCover));
+        vCrownP = (treeWP.xyz - treeC) / vec3(vCrownRK.x, vCrownRK.y, vCrownRK.x);`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+        varying float vSnow; varying vec2 vFade; varying vec4 vTL; varying vec3 vCrownP; varying vec3 vCrownRK;
+        ${DITHER_GLSL}`)
+      .replace('#include <lights_lambert_pars_fragment>', LEAF_LIGHT_PARS)
+      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+        { float dth = treeDither(gl_FragCoord.xy); if (dth < vFade.x || dth >= 1.0 - vFade.y) discard; }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.95, 1.0), clamp(vSnow * 1.1, 0.0, 0.8));`)
+      .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
+        #ifdef DOUBLE_SIDED
+          normal *= faceDirection;
+        #endif`)
+      .replace('#include <lights_lambert_fragment>', `#include <lights_lambert_fragment>
+        tLeaf = vTL.x; tThin = vTL.y; tSheen = vTL.z; tAO = vTL.w; tCrownP = vCrownP; tCrownR = vCrownRK.xy; tKappa = vCrownRK.z;`)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        ${LEAF_SKY_TRANSMISSION}`);
+  };
+  m.customProgramCacheKey = () => 'avioweave-trees-natural-v1' + (wind ? '-wind' : '');
   return m;
 }
 

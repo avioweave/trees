@@ -44,6 +44,11 @@ export const FORMS = {
   pine_scrub: { kind: 'con', crown: 0.26, start: [0.3, 0.45], dy: 0.065, skip: 0.25, nb: [2, 4], ang: [55, 100], droop: 0.04, up: 0.1, env: 'irregular', card: 'tuft', wobble: 0.035 },
   spruce: { kind: 'con', crown: 0.2, start: [0.04, 0.1], dy: 0.035, skip: 0.04, nb: [5, 6], ang: [78, 98], droop: 0.12, up: 0.06, env: 'cone', card: 'along', wobble: 0.004 },
   columnar: { kind: 'con', crown: 0.14, start: [0.02, 0.05], dy: 0.028, skip: 0.02, nb: [4, 6], ang: [35, 55], droop: 0, up: 0.02, env: 'column', card: 'along', wobble: 0.006 },
+  // forms added after v0.1.0 (not in AvioWeave Sim)
+  spreading: { kind: 'dec', crown: 0.62, y0: 0.2, shape: 'oak', trunk: 0.2, pts: 130, crook: 0.3, split: [3, 5] },
+  pine_tall: { kind: 'con', crown: 0.21, start: [0.55, 0.64], dy: 0.04, skip: 0.1, nb: [4, 5], ang: [58, 100], droop: 0.05, up: 0.14, env: 'irregular', card: 'tuft', wobble: 0.018 },
+  palm: { kind: 'palm', crown: 0.28, y0: 0.72, shape: 'ellipsoid', trunk: 0.86, fronds: [22, 30], frond: 0.27, stems: [1, 1] },
+  palmetto: { kind: 'palm', crown: 0.75, y0: 0.05, shape: 'ellipsoid', trunk: 0.12, fronds: [9, 13], frond: 0.42, stems: [3, 6] },
 };
 
 const v3 = (x, y, z) => [x, y, z];
@@ -129,6 +134,8 @@ export function generateTree(sp, seed, lod = 0) {
     }
     return prev;
   };
+
+  if (F.kind === 'palm') return palm(sp, FORMS[sp.form], R, out, lean, lod, seg, card, bent);
 
   if (lod === 2) return farProxy(sp, F, R, out, lean, H);
 
@@ -329,6 +336,51 @@ function conifer(sp, F, R, out, lean, lod, cardS, seg, card, bent) {
       const a = R() * Math.PI * 2;
       const rr = W * Math.pow(1 - yy, 0.55) * 0.6;
       card(add(trunkAt(yy), [Math.cos(a) * rr, 0, Math.sin(a) * rr]), norm([Math.cos(a), 0.4, Math.sin(a)]), cardS * 1.2, 1);
+    }
+  }
+  return out;
+}
+
+// palms (added after v0.1.0): one bare, slightly curved trunk (or several short creeping stems for saw palmetto)
+// topped by a rosette of fan fronds: each frond is a petiole (wood) ending in a fan card; young fronds point up,
+// old ones droop. Flower sprays (kind 2) hang among the fronds of flowering palms.
+function palm(sp, F, R, out, lean, lod, seg, card, bent) {
+  const ns = F.stems[0] + Math.floor(R() * (F.stems[1] - F.stems[0] + 1));
+  const rT = ns > 1 ? 0.03 : 0.017;
+  const tops = [];
+  for (let s = 0; s < ns; s++) {
+    const a = R() * Math.PI * 2, off = ns > 1 ? 0.05 + 0.18 * R() : 0;
+    const base = [Math.cos(a) * off, -0.03, Math.sin(a) * off];
+    const hTop = F.trunk * (ns > 1 ? 0.5 + 0.5 * R() : 1);
+    const lean2 = ns > 1 ? [Math.cos(a) * 0.12 * R(), 0, Math.sin(a) * 0.12 * R()] : [lean[0] * 1.6, 0, lean[2] * 1.6];
+    const top = [base[0] + lean2[0], hTop, base[2] + lean2[2]];
+    tops.push(bent(base, top, rT, rT * 0.8, ns > 1 ? 2 : 6, 0.025));
+  }
+  const nf = Math.round((F.fronds[0] + R() * (F.fronds[1] - F.fronds[0])) * (lod === 0 ? 1 : lod === 1 ? 0.6 : 0.35) / Math.sqrt(ns));
+  const flowers = !!sp.pheno.flower;
+  for (const top of tops) {
+    let az = R() * Math.PI * 2;
+    for (let i = 0; i < nf; i++) {
+      az += 2.39996 + (R() - 0.5) * 0.3;                         // golden-angle phyllotaxis
+      const age = (i + R()) / nf;                                 // 0 = young (up), 1 = old (drooping)
+      const el = (ns > 1 ? 0.9 : 1.15) - age * (ns > 1 ? 1.2 : 1.75) + (R() - 0.5) * 0.25;
+      const dir = [Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)];
+      const L = F.frond * (0.55 + 0.45 * R()) * (1 - 0.25 * age * age);
+      const mid = add(top, mul(dir, L * 0.55));
+      const tip = add(add(top, mul(dir, L)), [0, -L * 0.18 * age, 0]);
+      seg(top, mid, rT * 0.28, rT * 0.18); seg(mid, tip, rT * 0.18, rT * 0.08);
+      const outH = norm([dir[0], 0, dir[2]]);
+      const nrm = norm(add(mul(outH, 0.55), [0, 0.45 + Math.max(0, el) * 0.6, 0]));
+      const s = F.frond * (lod === 2 ? 1.4 : 1.0) * (0.8 + 0.3 * R());
+      card(add(tip, mul(dir, s * 0.18)), nrm, s, 1);
+      if (lod === 0) card(add(mid, mul(dir, s * 0.15)), nrm, s * 0.7, 1);
+    }
+    if (flowers && lod < 2) {
+      for (let i = 0; i < (lod === 0 ? 5 : 3); i++) {
+        const a = R() * Math.PI * 2;
+        const p = add(top, [Math.cos(a) * F.frond * 0.35, -F.frond * (0.15 + 0.2 * R()), Math.sin(a) * F.frond * 0.35]);
+        card(p, norm([Math.cos(a), -0.2, Math.sin(a)]), F.frond * 0.55, 2);
+      }
     }
   }
   return out;

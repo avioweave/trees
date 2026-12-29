@@ -22,12 +22,15 @@ import * as THREE from 'three';
 import { hash32, FORMS } from './generator.js';
 import { generateTree } from './generator.js';
 import { buildGeometry, makeAtlas, makeTreeMaterial } from './render.js';
-import { TreeAtlas, farGeometry, midGeometry, makeCardMaterial } from './impostor.js';
+import { TreeAtlas, farGeometry, midGeometry, makeCardMaterial, makeNaturalCardMaterial } from './impostor.js';
+import { canopyGeometry } from './shading/canopy.js';
+import { Wind } from './shading/wind.js';
+import { qualityPreset } from './detail.js';
 import { treeState, dayOfYear, parseDate, holidaySeason } from './phenology.js';
 import { HolidayLights, LIGHT_SPECIES } from './lights.js';
 import { inClearing } from './clearing.js';
 import { simplePlan, simpleGeometries, branchTexture, makeLeafMaterial, makeBareMaterial } from './simple.js';
-import { SPECIES_TABLE } from './species.js';
+import { SPECIES_TABLE, CLASSIC_SPECIES_TABLE, speciesTraits } from './species.js';
 
 // per-tree flags (patch.fl): planted (yard / street) tree, tree in a yard with a property id (holiday lights),
 // a mapped single tree; fillers are added by addFillers
@@ -152,14 +155,25 @@ export const FOREST_DEFAULTS = {
   date: '',                  // 'YYYY-MM-DD' or Date ('' = today): season and holiday-light season
   snow: false,               // snow on branches and foliage
   lights: true,              // holiday lights (in season, on yard conifers with a property id)
-  outwardLight: false,       // near leaf cards lit from the crown-outward normal on both faces (makeTreeMaterial)
+  outwardLight: false,       // classic look: near leaf cards lit from the crown-outward normal on both faces
+  look: 'natural',           // 'natural' (canopy light, wind) | 'classic' (v0.1.0 / AvioWeave Sim output exactly; the
+                             // default species table is then the classic 33)
+  wind: undefined,           // a Wind shared with your other materials; default: the Forest makes its own (forest.wind)
+  quality: undefined,        // detail.js QUALITY key ('low' | 'medium' | 'high' | 'ultra'): sets detail, radius, the wind
+                             // layer distances and the particle radius in one go (overrides detail / radius)
 };
+export const TREE_LOOKS = ['natural', 'classic'];
 
 export class Forest {
   constructor(opts = {}) {
     const o = { ...FOREST_DEFAULTS, ...opts };
+    this.look = o.look === 'classic' ? 'classic' : 'natural';
+    this.natural = this.look === 'natural';
+    if (!this.natural && !opts.species) o.species = CLASSIC_SPECIES_TABLE;
     this.renderer = o.renderer;
     this.table = o.species;
+    this.wind = this.natural ? (o.wind || new Wind()) : null;
+    this.ownWind = this.natural && !o.wind;
     this.byId = new Map(this.table.species.map((s) => [s.id, s]));
     this.formRep = new Map();          // crown form -> representative species (mid archetype skeletons)
     for (const s of this.table.species) if (!this.formRep.has(s.form)) this.formRep.set(s.form, s);
@@ -170,14 +184,16 @@ export class Forest {
     this.clear = o.clear;
     this.group = new THREE.Group();
     this.group.name = 'forest';
-    this.atlas = makeAtlas();
-    this.mat = makeTreeMaterial(this.atlas, { outwardLight: !!o.outwardLight });
+    this.atlas = makeAtlas({ extra: this.natural });
+    this.mat = makeTreeMaterial(this.atlas, { outwardLight: !!o.outwardLight, look: this.look, wind: this.wind });
     this.cards = null;                 // TreeAtlas, made on the first procedural rebuild (needs the renderer)
     this.geos = new Map();             // geometry cache
     this.meshes = new Map();           // bucket key -> InstancedMesh
     this.lights = new HolidayLights();
     this.group.add(this.lights.points);
     this.detail = TREE_DETAIL[o.detail] || TREE_DETAIL.high;
+    this.particleRadius = 90;
+    if (o.quality) this.setQuality(o.quality);
     this.mode = TREE_MODES.includes(o.mode) ? o.mode : TREE_MODE_DEFAULT;
     this.fill = !!o.fill;
     this.snow = !!o.snow;
@@ -217,6 +233,17 @@ export class Forest {
   setLights(on) { this.lightsOn = !!on; }
   setNight(on) { this.night = !!on; }
   setDetail(name) { this.detail = TREE_DETAIL[name] || TREE_DETAIL.high; this.dirty = true; }
+  // one knob for every distance (detail.js QUALITY)
+  setQuality(name) {
+    const Q = qualityPreset(name);
+    this.quality = name;
+    this.detail = TREE_DETAIL[Q.detail];
+    this.radius = Q.radius;
+    this.particleRadius = Q.particleRadius;
+    this.groundR = Q.ground;
+    if (this.wind) this.wind.set({ layers: { flutter: Q.flutter, branch: Q.branch } });
+    this.dirty = true;
+  }
   setMode(mode) { const m = TREE_MODES.includes(mode) ? mode : TREE_MODE_DEFAULT; if (m !== this.mode) { this.mode = m; this.dirty = true; } }
 
   cached(key, make) {
@@ -231,22 +258,34 @@ export class Forest {
     return g;
   }
 
-  geometry(sp, lod, v) {
+  // classic geometry (and the impostor bake's input); natural: canopy attributes on top (shading/canopy.js)
+  classicGeometry(sp, lod, v) {
     return this.cached(`${sp.id}:${lod}:${v}`, () => buildGeometry(generateTree(sp, hash32(sp.id, lod, v, 2027), lod), sp, lod));
+  }
+
+  geometry(sp, lod, v) {
+    if (!this.natural) return this.classicGeometry(sp, lod, v);
+    return this.cached(`n:${sp.id}:${lod}:${v}`, () => canopyGeometry(this.classicGeometry(sp, lod, v), speciesTraits(sp, this.table)));
   }
 
   // baked atlas slot of a species (side / top frames), baking it on first use
   cardInfo(sp) {
     if (!this.cards) {
       if (!this.renderer) throw new Error('avioweave-trees: Forest needs { renderer } for the mid / far levels');
-      this.cards = new TreeAtlas(this.renderer, this.atlas);
-      this.midMat = makeCardMaterial(this.cards.rt.texture, false);
-      this.farMat = makeCardMaterial(this.cards.rt.texture, true);
+      if (this.natural) {
+        this.cards = new TreeAtlas(this.renderer, this.atlas, { natural: true, slots: this.table.species.length });
+        this.midMat = makeNaturalCardMaterial(this.cards, false, { wind: this.wind });
+        this.farMat = makeNaturalCardMaterial(this.cards, true, { wind: this.wind });
+      } else {
+        this.cards = new TreeAtlas(this.renderer, this.atlas);
+        this.midMat = makeCardMaterial(this.cards.rt.texture, false);
+        this.farMat = makeCardMaterial(this.cards.rt.texture, true);
+      }
     }
     const cache = this._cardCache || (this._cardCache = new Map());
     let c = cache.get(sp.id);
     if (!c) {
-      const s = this.cards.info(sp, this.geometry(sp, 0, 0));
+      const s = this.cards.info(sp, this.classicGeometry(sp, 0, 0), this.natural ? speciesTraits(sp, this.table) : null);
       const bark = new THREE.Color(sp.bark);
       c = { slot: s.slot, side: s.side, top: s.top, crownBase: s.crownBase, bark: [bark.r, bark.g, bark.b] };
       cache.set(sp.id, c);
@@ -281,10 +320,11 @@ export class Forest {
 
   // call once per frame: rebuilds the instance buffers when the camera moved / turned or the trees changed
   frame(cam, clock, { night } = {}) {
+    if (this.ownWind) this.wind.update(Math.max(0, Math.min(0.25, clock - this.time)));
     this.time = clock;
     if (night !== undefined) this.night = !!night;
     const ce = cam.position.x, cn = -cam.position.z;
-    const moved = Math.hypot(ce - this.last.e, cn - this.last.n);
+    const moved = this.natural ? Math.hypot(ce - this.last.e, cn - this.last.n, cam.position.y - (this.last.y ?? 1e9)) : Math.hypot(ce - this.last.e, cn - this.last.n);
     const dir = cam.getWorldDirection(new THREE.Vector3());
     const turned = dir.dot(this.last.dir) < Math.cos(THREE.MathUtils.degToRad(15));
     if (this.dirty || turned || moved > Math.max(12, this.detail.nearR * 0.15)) this.rebuild(ce, cn, cam);
@@ -316,7 +356,7 @@ export class Forest {
 
   rebuild(ce, cn, cam) {
     const t0 = performance.now();
-    this.last.e = ce; this.last.n = cn;
+    this.last.e = ce; this.last.n = cn; if (cam) this.last.y = cam.position.y;
     if (cam) cam.getWorldDirection(this.last.dir);
     this.dirty = false;
     const D = this.detail;
@@ -324,6 +364,7 @@ export class Forest {
     const radius = this.radius;
     const farR2 = radius * radius;
     const frustum = this.widenedFrustum(cam);
+    const camY = cam ? cam.position.y : 0;
     const sph = new THREE.Sphere();
     const simple = this.mode === 'simple';
     const buckets = new Map();
@@ -350,7 +391,10 @@ export class Forest {
           sph.radius = Math.max(T.h[i] * 0.6, T.cr[i] * 1.8);
           if (!frustum.intersectsSphere(sph)) { culled++; continue; }
         }
-        vis.push(Math.sqrt(d2), T, i);
+        // natural look: tiers by true 3D distance (an airplane 1000 m up gets no near trees below it); classic: the
+        // sim's horizontal distance
+        if (this.natural) { const dy = camY - ground(T.g[i]) - T.h[i] * 0.5; vis.push(Math.sqrt(d2 + dy * dy), T, i); }
+        else vis.push(Math.sqrt(d2), T, i);
       }
     }
     if (simple) {
@@ -400,7 +444,10 @@ export class Forest {
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color(), c2 = new THREE.Color();
     const used = new Set();
     let tris = 0;
+    const tiers = { near: { trees: 0, draws: 0, tris: 0 }, mid: { trees: 0, draws: 0, tris: 0 }, far: { trees: 0, draws: 0, tris: 0 }, simple: { trees: 0, draws: 0, tris: 0 } };
     for (const [key, b] of buckets) {
+      const tk = tiers[b.kind === 'bare' ? 'simple' : b.kind] || tiers.simple;
+      const t0 = tris;
       const count = b.items.length / 5;
       let geo, mat, inst = INST;
       if (b.kind === 'near') { geo = this.geometry(b.ref, 0, +key.split(':')[2]); mat = this.mat; }
@@ -410,8 +457,8 @@ export class Forest {
         // simple archetypes (simple.js SIMPLE_MODELS): one shared geometry each, instanced for every species and season
         const sg = this.simpleGeo || (this.simpleGeo = simpleGeometries());
         geo = sg[key.slice(2)];
-        if (b.kind === 'bare') { mat = this.bareMat || (this.bareMat = makeBareMaterial(branchTexture(), { a2c: this.renderer ? msaa(this.renderer) : false })); inst = {}; }
-        else { mat = this.simpleMat || (this.simpleMat = makeLeafMaterial()); inst = { iCover: 1 }; }
+        if (b.kind === 'bare') { mat = this.bareMat || (this.bareMat = makeBareMaterial(branchTexture(), { a2c: this.renderer ? msaa(this.renderer) : false, wind: this.wind })); inst = {}; }
+        else { mat = this.simpleMat || (this.simpleMat = makeLeafMaterial({ wind: this.wind })); inst = { iCover: 1 }; }
       }
       let im = this.meshes.get(key);
       if (!im || im.userData.cap < count) {
@@ -490,6 +537,7 @@ export class Forest {
         }
         tris += geo.userData.tris;
       }
+      tk.trees += count; tk.draws++; tk.tris += tris - t0;
       im.count = count;
       im.instanceMatrix.needsUpdate = true;
       if (im.instanceColor) im.instanceColor.needsUpdate = true;
@@ -501,7 +549,45 @@ export class Forest {
     this.lights.rebuild(this.season ? lightsTrees : [], this.date.getMonth() === 0 ? this.date.getFullYear() - 1 : this.date.getFullYear());
     Object.assign(this.stats, { mode: this.mode, fillers, near: nNear, mid: nMid, far: nFar, simple: nSimple, bare: nBare, culled, buckets: used.size, models: used.size, tris, rebuildMs: +(performance.now() - t0).toFixed(1),
       lightsTrees: this.lights.trees, lightsBulbs: this.lights.count, lightsProps: this.lights.props, doy: this.doy, snow: !!this.snow });
+    let nGround = 0;
+    for (let k = 0; k < vis.length; k += 3) if (vis[k] < (this.groundR || 15)) nGround++;
+    this.stats.tiers = { ground: { trees: nGround }, ...tiers };
     this.stats.rebuilds++;
+  }
+
+  // emitters for FallingParticles (particles.js): the crowns within `radius` m of the camera (nearest `max`), with
+  // the leaf color of the day and per-kind rates: leaves from the seasonal leaf drop (change of the drop share per
+  // day) plus storm stripping, debris above ~Beaufort 8. Call after the camera moved (e.g. when stats.rebuilds
+  // changes) and hand the list to particles.setEmitters().
+  particleEmitters(cam, radius = this.particleRadius, max = 160) {
+    const ce = cam.position.x, cn = -cam.position.z, out = [];
+    const U = this.wind ? this.wind.speed * (this.wind.enabled ? 1 : 0) : 0;
+    const storm = Math.min(1, Math.max(0, (U - 12) / 25)), debris = Math.min(1, Math.max(0, (U - 17) / 23));
+    for (const T of this.patches.values()) {
+      this.tileState(T);
+      for (let i = 0; i < T.n; i++) {
+        if (T.fl[i] & F_FILL) continue;
+        const d = Math.hypot(T.e[i] - ce, T.nn[i] - cn, cam.position.y - this.ground(T.g[i]) - T.h[i] * 0.5);
+        if (d > radius) continue;
+        out.push([d, T, i]);
+      }
+    }
+    out.sort((a, b) => a[0] - b[0]);
+    return out.slice(0, max).map(([, T, i]) => {
+      const sp = this.byId.get(T.sp[i]), F = FORMS[sp.form], o = i * 15, st = T.st;
+      const u = (T.id[i] % 10007) / 10007;
+      const a = treeState(sp, this.doy - 2, T.g[i], u, this.table, { small: T.h[i] < 12 });
+      const b = treeState(sp, this.doy + 2, T.g[i], u, this.table, { small: T.h[i] < 12 });
+      const cover = st[o + 11] * (1 - st[o + 13]);
+      const fallRate = Math.min(1, Math.max(0, (b.drop - a.drop) / 4) * 12) * Math.max(0.2, st[o + 11]);
+      const turn = Math.min(1, st[o + 7] * 1.2);
+      const y0 = F.y0 ?? (F.start ? F.start[0] : 0.3);
+      return {
+        x: T.e[i], y: this.ground(T.g[i]), z: -T.nn[i], r: T.cr[i] * 0.85, h: T.h[i] * (y0 + 1) / 2, hh: T.h[i] * (1 - y0) / 2 * 0.8,
+        species: sp.key, color: [st[o + 4] + (st[o] - st[o + 4]) * turn, st[o + 5] + (st[o + 1] - st[o + 5]) * turn, st[o + 6] + (st[o + 2] - st[o + 6]) * turn],
+        rates: { leaf: sp.kind === 'conifer' && !sp.deciduous ? storm * 0.15 : fallRate + storm * cover, debris: debris * (T.h[i] > 6 ? 1 : 0.3) },
+      };
+    });
   }
 
   // species / phase of trees near a point (debug + tests)
@@ -523,7 +609,7 @@ export class Forest {
     for (const g of this.geos.values()) g.dispose();
     this.geos.clear();
     if (this.simpleGeo) for (const g of Object.values(this.simpleGeo)) g.dispose();
-    this.cards?.rt.dispose();
+    this.cards?.rt.dispose(); this.cards?.aux?.dispose();
     for (const m of [this.mat, this.midMat, this.farMat, this.simpleMat, this.bareMat]) m?.dispose();
     this.bareMat?.map?.dispose();
     this.atlas.dispose();

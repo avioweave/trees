@@ -4,7 +4,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {
   VERSION, SPECIES, SPECIES_TABLE, SEASONS, FORMS, TreeKit, Forest, makePatch, FLAGS, HolidayLights, LIGHT_SPECIES,
   propertyStyle, simplePlan, simpleGeometries, makeLeafMaterial, makeBareMaterial, branchTexture, treeInstanceState,
-  mulberry32, hash32, holidaySeason, dayOfYear, phaseName,
+  mulberry32, hash32, holidaySeason, dayOfYear, phaseName, CLASSIC_SPECIES_TABLE, Wind, WIND_PRESETS, beaufortForce,
+  FallingParticles,
 } from '../src/index.js';
 
 const $ = (id) => document.getElementById(id);
@@ -27,10 +28,16 @@ controls.maxPolarAngle = Math.PI * 0.495;
 const sun = new THREE.DirectionalLight(0xfff2dc, 2.1);
 sun.position.set(260, 420, 300);
 const hemi = new THREE.HemisphereLight(0xd6e6ff, 0x6d6450, 1.35);
-scene.add(sun, hemi);
+scene.add(sun, hemi, sun.target);
 const groundMat = new THREE.MeshLambertMaterial({ color: 0x5f7a43 });
 
-const kit = new TreeKit({ renderer, outwardLight: true });
+// one wind for every tree, impostor and particle; 'classic' = v0.1.0 (AvioWeave Sim's look) for before / after
+const wind = new Wind({ speed: 0 });
+const kits = { natural: new TreeKit({ renderer, look: 'natural', wind }), classic: new TreeKit({ renderer, look: 'classic' }) };
+const kit = () => kits[state.look] || kits.natural;
+const allSpecies = () => kit().table.species;
+const particles = new FallingParticles({ wind });
+scene.add(particles.group);
 const content = new THREE.Group();
 scene.add(content);
 const labels = [];
@@ -39,7 +46,8 @@ const DSEASONS = [...SEASONS, { key: 'holiday', label: 'Holidays (Dec 20)', doy:
 const dateOf = (doy) => new Date(YEAR, 0, doy);
 
 // ------------------------------------------------------------------ state
-const state = { view: 'gallery', species: 'red_maple', season: 'summer', seed: 0, lod: 'near', mode: 'procedural', night: false, lights: false };
+const state = { view: 'gallery', species: 'red_maple', season: 'summer', seed: 0, lod: 'near', mode: 'procedural', night: false, lights: false,
+  look: 'natural', light: 'noon', wind: 'beaufort-0', speed: 0, region: 'virginia', particles: true, quality: 'high' };
 // the camera lives in the hash too (cam=o,x,y,z,tx,ty,tz orbit | f,x,y,z,yaw,pitch fly), so a reload or a shared link
 // restores the view; changing the seed (or season, level, ...) keeps the camera where it is
 let pendingCam = null;
@@ -58,16 +66,36 @@ function camString() {
   return ['o', r2(p.x), r2(p.y), r2(p.z), r2(t.x), r2(t.y), r2(t.z)].join(',');
 }
 const toHash = () => new URLSearchParams([...Object.entries(state).map(([k, v]) => [k, typeof v === 'boolean' ? (v ? '1' : '0') : String(v)]), ['cam', camString()]]).toString();
-let hashDue = 0, lastFly = '';
+let hashDue = 0, lastFly = '', lastRebuilds = -1;
 const saveHash = () => { history.replaceState(null, '', '#' + toHash()); hashDue = 0; };
 
 for (const s of SPECIES) $('species').append(new Option(`${s.common}`, s.key));
+for (const p of WIND_PRESETS) $('wind').append(new Option(p.label.replace('Beaufort ', 'Bft '), p.key));
 for (const s of DSEASONS) $('season').append(new Option(s.label, s.key));
 const season = () => DSEASONS.find((s) => s.key === state.season) || DSEASONS[2];
 
 // ------------------------------------------------------------------ helpers
 function label(text, pos) { labels.push({ text, pos: pos.clone(), el: null }); }
+// falling-particle emitters of the trees a single-tree view shows (the forest view asks the Forest)
+let viewEmitters = [];
+function treeEmitter(sp, x, z, H, W, doy) {
+  const F = FORMS[sp.form], y0 = F.y0 ?? (F.start ? F.start[0] : 0.3);
+  const a = treeInstanceState(sp, { dayOfYear: doy - 2, height: H }).state, b = treeInstanceState(sp, { dayOfYear: doy + 2, height: H }).state;
+  const st = treeInstanceState(sp, { dayOfYear: doy, height: H });
+  const U = wind.speed, storm = Math.min(1, Math.max(0, (U - 12) / 25));
+  const turn = Math.min(1, st.iSummer[3] * 1.2), cover = st.state.grow * (1 - st.state.drop);
+  const evergreen = (sp.kind === 'conifer' && !sp.deciduous) || sp.evergreen;
+  viewEmitters.push({ x, y: 0, z, r: W * 0.85, h: H * (y0 + 1) / 2, hh: H * (1 - y0) / 2 * 0.8,
+    color: [0, 1, 2].map((i) => st.iSummer[i] + (st.iLeaf[i] - st.iSummer[i]) * turn),
+    rates: { leaf: (evergreen ? 0 : Math.min(1, Math.max(0, (b.drop - a.drop) / 4) * 12)) + storm * cover * (evergreen ? 0.2 : 1), debris: Math.min(1, Math.max(0, (U - 17) / 23)) } });
+}
+function refreshEmitters() {
+  const list = state.view === 'forest' && forest && forest.natural ? forest.particleEmitters(camera, 90, 160) : viewEmitters;
+  particles.setEnabled(state.particles && state.look === 'natural');
+  particles.setEmitters(list, { debris: () => [0.16, 0.11, 0.07] });
+}
 function clearContent() {
+  viewEmitters = [];
   for (const o of [...content.children]) { content.remove(o); if (!o.userData.shared) o.traverse?.((c) => { if (c.isInstancedMesh || c.userData.ground) c.geometry.dispose(); }); }
   for (const l of labels) l.el?.remove();
   labels.length = 0;
@@ -133,11 +161,12 @@ const VIEWS = {
   gallery() {
     const cols = 11, dx = 19, dz = 26;
     const list = [];
-    SPECIES.forEach((sp, i) => {
+    allSpecies().forEach((sp, i) => {
       const x = (i % cols - (cols - 1) / 2) * dx, z = (Math.floor(i / cols) - 1) * dz;
       const H = (sp.height_m[0] + sp.height_m[1]) / 2 * 0.7;
-      const t = kit.tree(treeOpts(sp, { height: H }));
+      const t = kit().tree(treeOpts(sp, { height: H }));
       t.position.set(x, 0, z);
+      treeEmitter(sp, x, z, H, H * FORMS[sp.form].crown, season().doy);
       content.add(t);
       label(sp.common, new THREE.Vector3(x, -1, z + 4));
       if (LIGHT_SPECIES.has(sp.key)) list.push({ x, y: 0, z, h: H, cr: H * FORMS[sp.form].crown, id: hash32(i, 3) });
@@ -147,12 +176,12 @@ const VIEWS = {
     return { pos: [0, 36, 162], target: [0, 6, 4] };
   },
   seasons() {
-    const sp = SPECIES.find((s) => s.key === state.species) || SPECIES[0];
+    const sp = allSpecies().find((s) => s.key === state.species) || allSpecies()[0];
     const H = (sp.height_m[0] + sp.height_m[1]) / 2 * 0.7, dx = Math.max(H * 0.75, H * FORMS[sp.form].crown * 2.6);
     const list = SEASONS;
     list.forEach((s, i) => {
       const x = (i - (list.length - 1) / 2) * dx;
-      const t = kit.tree({ species: sp.key, seed: state.seed, dayOfYear: s.doy, snow: !!s.snow, height: H });
+      const t = kit().tree({ species: sp.key, seed: state.seed, dayOfYear: s.doy, snow: !!s.snow, height: H });
       t.position.set(x, 0, 0);
       content.add(t);
       label(s.label, new THREE.Vector3(x, -1, 4));
@@ -165,26 +194,26 @@ const VIEWS = {
     const rows = SEASONS;
     rows.forEach((s, r) => {
       const z = (r - (rows.length - 1) / 2) * dz;
-      SPECIES.forEach((sp, i) => {
-        const x = (i - (SPECIES.length - 1) / 2) * dx;
-        const t = kit.tree({ species: sp.key, seed: 0, lod: 'mid', dayOfYear: s.doy, snow: !!s.snow, height: H });
+      allSpecies().forEach((sp, i) => {
+        const x = (i - (allSpecies().length - 1) / 2) * dx;
+        const t = kit().tree({ species: sp.key, seed: 0, lod: 'mid', dayOfYear: s.doy, snow: !!s.snow, height: H });
         t.position.set(x, 0, z);
         content.add(t);
       });
-      label(s.label, new THREE.Vector3(-((SPECIES.length - 1) / 2) * dx + 12, H + 3.5, z));
+      label(s.label, new THREE.Vector3(-((allSpecies().length - 1) / 2) * dx + 12, H + 3.5, z));
     });
     setGround(1400, false);
     return { pos: [0, 110, 235], target: [0, 0, 8] };
   },
   lods() {
-    const sp = SPECIES.find((s) => s.key === state.species) || SPECIES[0];
+    const sp = allSpecies().find((s) => s.key === state.species) || allSpecies()[0];
     const H = (sp.height_m[0] + sp.height_m[1]) / 2 * 0.7, W = H * FORMS[sp.form].crown, dx = Math.max(H * 0.7, W * 2.5);
     const items = [
-      ['near (LOD 0)', kit.tree(treeOpts(sp, { height: H, lod: 'near' }))],
-      ['mid (LOD 1)', kit.tree(treeOpts(sp, { height: H, lod: 'mid' }))],
-      ['far (LOD 2)', kit.tree(treeOpts(sp, { height: H, lod: 'far' }))],
-      ['mid impostor', kit.impostor(treeOpts(sp, { height: H, level: 'mid' }))],
-      ['far impostor', kit.impostor(treeOpts(sp, { height: H, level: 'far' }))],
+      ['near (LOD 0)', kit().tree(treeOpts(sp, { height: H, lod: 'near' }))],
+      ['mid (LOD 1)', kit().tree(treeOpts(sp, { height: H, lod: 'mid' }))],
+      ['far (LOD 2)', kit().tree(treeOpts(sp, { height: H, lod: 'far' }))],
+      ['mid impostor', kit().impostor(treeOpts(sp, { height: H, level: 'mid' }))],
+      ['far impostor', kit().impostor(treeOpts(sp, { height: H, level: 'far' }))],
       ['simple', simpleTree(sp, H, W)],
     ];
     items.forEach(([name, obj], i) => {
@@ -198,11 +227,12 @@ const VIEWS = {
     return { pos: [0, H * 0.65, dx * 4.0], target: [0, H * 0.42, 0] };
   },
   tree() {
-    const sp = SPECIES.find((s) => s.key === state.species) || SPECIES[0];
+    const sp = allSpecies().find((s) => s.key === state.species) || allSpecies()[0];
     const H = (sp.height_m[0] + sp.height_m[1]) / 2 * 0.7;
     const L = state.lod;
-    const t = L.startsWith('impostor') ? kit.impostor(treeOpts(sp, { height: H, level: L.slice(9) })) : kit.tree(treeOpts(sp, { height: H, lod: L }));
+    const t = L.startsWith('impostor') ? kit().impostor(treeOpts(sp, { height: H, level: L.slice(9) })) : kit().tree(treeOpts(sp, { height: H, lod: L }));
     content.add(t);
+    treeEmitter(sp, 0, 0, H, H * FORMS[sp.form].crown, season().doy);
     if (state.lights && LIGHT_SPECIES.has(sp.key)) lightTrees([{ x: 0, y: 0, z: 0, h: Math.min(H, 17), cr: H * FORMS[sp.form].crown, id: 12 }]);
     const st = treeInstanceState(sp, { dayOfYear: season().doy, height: H }).state;
     label(`${sp.common} (${sp.latin}) · ${phaseName(st, sp)}`, new THREE.Vector3(0, -1, H * 0.4));
@@ -210,14 +240,17 @@ const VIEWS = {
     return { pos: [H * 0.9, H * 0.55, H * 1.6], target: [0, H * 0.45, 0] };
   },
   forest() {
-    if (!forest) forest = new Forest({ renderer, ground: (g) => g, mode: state.mode, detail: 'high', outwardLight: true });
+    const fk = state.look + ':' + state.region;
+    if (forest && forest.userData !== fk) { forest.dispose(); forest = null; }
+    if (!forest) { forest = new Forest({ renderer, ground: (g) => g, mode: state.mode, quality: state.quality, look: state.look, wind: state.look === 'natural' ? wind : undefined }); forest.userData = fk; }
+    if (forest.quality !== state.quality) forest.setQuality(state.quality);
     forest.setMode(state.mode);
     forest.setSnow(!!season().snow);
     forest.setDate(dateOf(season().doy));
     forest.setLights(state.lights);
     if (!forest.patches.size) {
       const t0 = performance.now();
-      for (const [k, recs] of forestRecords(2027)) forest.addPatch(k, recs);
+      for (const [k, recs] of forestRecords(2027, state.region)) forest.addPatch(k, recs);
       forestStats.buildMs = Math.round(performance.now() - t0);
     }
     content.add(forest.group);
@@ -230,9 +263,16 @@ const VIEWS = {
 // ------------------------------------------------------------------ the forest scene (seeded, no data files)
 function hill(x, z) { return 7 * Math.sin(x / 190 + 0.6) * Math.cos(z / 230) + 4 * Math.sin((x + z) / 97) + 2 * Math.cos(x / 61 - z / 83); }
 const forestStats = { trees: 0, patches: 0, buildMs: 0 };
-function forestRecords(seed) {
+// region 'virginia': the classic eastern species; 'florida': a southern coastal mix (pines, palms, live oak ...) for
+// the hurricane presets
+const FLORIDA = ['sabal_palm', 'sabal_palm', 'live_oak', 'slash_pine', 'slash_pine', 'longleaf_pine', 'southern_magnolia', 'sweetgum', 'bald_cypress', 'american_holly', 'red_maple', 'saw_palmetto', 'saw_palmetto'];
+function forestRecords(seed, region = 'virginia') {
   const R = mulberry32(seed);
-  const natives = SPECIES.filter((s) => !s.planted), yard = SPECIES.filter((s) => s.planted || ['red_maple', 'white_pine', 'dogwood', 'red_cedar'].includes(s.key));
+  const table = state.look === 'classic' ? CLASSIC_SPECIES_TABLE.species : SPECIES;
+  const byKey = new Map(table.map((s) => [s.key, s]));
+  const natives = region === 'florida' && state.look !== 'classic' ? FLORIDA.map((k) => byKey.get(k)) : CLASSIC_SPECIES_TABLE.species.filter((s) => !s.planted).map((s) => byKey.get(s.key));
+  const yard = region === 'florida' && state.look !== 'classic' ? ['sabal_palm', 'live_oak', 'southern_magnolia', 'crape_myrtle', 'leyland', 'american_holly'].map((k) => byKey.get(k))
+    : table.filter((s) => s.planted || ['red_maple', 'white_pine', 'dogwood', 'red_cedar'].includes(s.key));
   const pick = (list, u) => list[Math.floor(u * list.length) % list.length];
   const patches = new Map();
   const put = (r) => { const k = `${Math.floor(r.e / 200)},${Math.floor(r.n / 200)}`; let a = patches.get(k); if (!a) patches.set(k, (a = [])); a.push(r); };
@@ -244,7 +284,8 @@ function forestRecords(seed) {
     if (R() > Math.min(0.95, dens + 0.25) || meadow(x, y)) { R(); R(); continue; }
     // stands: hemlock / pines on the high ground, oaks and poplars elsewhere (a seeded mix, not real data)
     const g = hill(x, -y), u = R();
-    const sp = g > 6 && u < 0.35 ? pick(natives.filter((s) => s.kind === 'conifer'), R()) : pick(natives, R());
+    const cons = natives.filter((s) => s.kind === 'conifer');
+    const sp = g > 6 && u < 0.35 && cons.length ? pick(cons, R()) : pick(natives, R());
     const H = (sp.height_m[0] + (sp.height_m[1] - sp.height_m[0]) * (0.3 + 0.6 * R())) * 0.8;
     put({ e: x, n: y, g: hill(x, -y), h: H, cr: H * FORMS[sp.form].crown, sp: sp.id, id: hash32(Math.round(x * 10), Math.round(y * 10), seed) });
   }
@@ -305,12 +346,36 @@ class Fly {
 fly = new Fly(camera, canvas);
 
 // ------------------------------------------------------------------ apply state
+// light presets: 'noon' (the sim's lighting), 'against' (sun low behind the trees, facing the camera: back-lit
+// leaves), 'overcast' (dim sun, bright sky), 'sunset' (low warm sun)
+const LIGHTS = {
+  noon: { sun: 0xfff2dc, si: 2.1, hemi: 0xd6e6ff, ground: 0x6d6450, hi: 1.35, sky: 0x9cc3e6, az: null, el: 0.9 },
+  against: { sun: 0xfff0d6, si: 2.3, hemi: 0xd6e6ff, ground: 0x6d6450, hi: 1.2, sky: 0xa9cbe8, az: 'against', el: 0.42 },
+  overcast: { sun: 0xf0f2f5, si: 0.45, hemi: 0xdfe4ea, ground: 0x707066, hi: 2.3, sky: 0xbcc4cc, az: null, el: 1.2 },
+  sunset: { sun: 0xffa860, si: 1.9, hemi: 0xf0c8a8, ground: 0x5a4a40, hi: 0.75, sky: 0xe8a878, az: 'side', el: 0.1 },
+};
+function placeSun() {
+  const L = LIGHTS[state.light] || LIGHTS.noon;
+  const tgt = fly.enabled ? camera.position.clone().add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(60)) : controls.target.clone();
+  let az = Math.atan2(300, 260);
+  if (L.az) {
+    const d = tgt.clone().sub(camera.position); d.y = 0;
+    az = Math.atan2(d.z, d.x) + (L.az === 'side' ? 0.9 : 0);      // sun beyond the target, as seen from the camera
+  }
+  sun.position.set(tgt.x + Math.cos(az) * Math.cos(L.el) * 500, tgt.y + Math.sin(L.el) * 500, tgt.z + Math.sin(az) * Math.cos(L.el) * 500);
+  sun.target.position.copy(tgt); sun.target.updateMatrixWorld();
+  particles.setLight(sun.position.clone().sub(tgt), sun.color.clone().multiplyScalar(sun.intensity * 0.35), hemi.color.clone().multiplyScalar(hemi.intensity * 0.3));
+}
 function applyLook() {
   const night = state.night;
-  sun.intensity = night ? 0.06 : 2.1;
-  hemi.intensity = night ? 0.22 : 1.35;
-  hemi.color.set(night ? 0x5a6a90 : 0xd6e6ff);
-  const sky = night ? 0x060b16 : season().snow ? 0xc9d4de : 0x9cc3e6;
+  const L = LIGHTS[state.light] || LIGHTS.noon;
+  sun.intensity = night ? 0.06 : L.si;
+  sun.color.set(L.sun);
+  hemi.intensity = night ? 0.22 : L.hi;
+  hemi.color.set(night ? 0x5a6a90 : L.hemi);
+  hemi.groundColor.set(L.ground);
+  placeSun();
+  const sky = night ? 0x060b16 : season().snow ? 0xc9d4de : L.sky;
   scene.background = new THREE.Color(sky);
   scene.fog = state.view === 'forest' ? new THREE.Fog(sky, 300, 1900) : null;
   lights.frame(clock, state.lights, night, renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)));
@@ -322,9 +387,16 @@ function build() {
   for (const el of document.querySelectorAll('[data-for]')) el.hidden = !el.dataset.for.split(' ').includes(state.view);
   // holiday lights only make sense in the holiday season: switching them on jumps to Dec 20
   if (state.lights && !holidaySeason(dateOf(season().doy)) && ['gallery', 'tree', 'forest'].includes(state.view)) state.season = 'holiday';
-  for (const k of ['view', 'species', 'season', 'lod', 'mode']) $(k).value = state[k];
+  if (!allSpecies().some((s) => s.key === state.species)) state.species = 'red_maple';
+  for (const k of ['view', 'species', 'season', 'lod', 'mode', 'look', 'light', 'wind', 'region', 'quality']) $(k).value = state[k];
+  for (const o of $('species').options) o.hidden = !allSpecies().some((s) => s.key === o.value);
+  $('speed').value = state.speed; $('speedOut').textContent = `${state.speed} m/s · Beaufort ${beaufortForce(state.speed)}`;
+  $('particles').checked = state.particles;
+  wind.set({ speed: state.look === 'natural' ? state.speed : 0, enabled: state.look === 'natural' });
+  if (state.speed < 20) wind.resetStrip();
   $('seed').value = state.seed; $('seedOut').textContent = state.seed;
   $('night').checked = state.night; $('lights').checked = state.lights;
+  document.body.classList.toggle('classic', state.look === 'classic');
   clearContent();
   const cam = VIEWS[state.view]?.() || VIEWS.gallery();
   fly.enabled = !!cam.fly; controls.enabled = !cam.fly;
@@ -343,10 +415,20 @@ function build() {
     : state.view === 'lods' ? 'Same tree at every level, side by side. Drag to orbit, scroll to zoom.' : 'Drag to orbit, right-drag to pan, scroll to zoom.';
   applyLook();
   saveHash();
+  refreshEmitters();
   dirty = true;
 }
 // keep the camera in the link as it moves (throttled)
 controls.addEventListener('change', () => { hashDue ||= performance.now() + 400; });
+for (const k of ['look', 'region', 'quality']) $(k).addEventListener('change', () => { state[k] = $(k).value; build(); });
+$('light').addEventListener('change', () => { state.light = $('light').value; applyLook(); saveHash(); });
+$('wind').addEventListener('change', () => {
+  const p = WIND_PRESETS.find((x) => x.key === $('wind').value);
+  state.wind = $('wind').value; if (p) { state.speed = p.speed; wind.set({ gustiness: p.gustiness, turbulence: p.turbulence }); }
+  build();
+});
+$('speed').addEventListener('input', () => { state.speed = +$('speed').value; state.wind = 'custom'; build(); });
+$('particles').addEventListener('change', () => { state.particles = $('particles').checked; refreshEmitters(); saveHash(); });
 for (const k of ['view', 'species', 'season', 'lod', 'mode']) $(k).addEventListener('change', () => { state[k] = $(k).value; if (k === 'season' && state.season !== 'holiday') state.lights = state.lights && holidaySeason(dateOf(season().doy)); build(); });
 $('seed').addEventListener('input', () => { state.seed = +$('seed').value; build(); });
 $('night').addEventListener('change', () => { state.night = $('night').checked; applyLook(); saveHash(); });
@@ -366,6 +448,10 @@ const v3 = new THREE.Vector3();
 function render(dt = 0) {
   resize();
   clock += dt;
+  wind.update(dt);
+  particles.update(dt);
+  if (forest && state.view === 'forest' && forest.stats.rebuilds !== lastRebuilds) { lastRebuilds = forest.stats.rebuilds; refreshEmitters(); }
+  if (LIGHTS[state.light]?.az) placeSun();
   fly.step(dt);
   if (fly.enabled) { const cs = camString(); if (cs !== lastFly) { lastFly = cs; hashDue ||= performance.now() + 400; } }
   if (hashDue && performance.now() > hashDue) saveHash();
@@ -386,6 +472,7 @@ function render(dt = 0) {
   $('stats').textContent = `${fps.toFixed(0)} fps · ${renderer.info.render.calls} draws · ${(renderer.info.render.triangles / 1000).toFixed(0)}k tris` +
     (fs ? `\n${forestStats.trees.toLocaleString('en-US')} trees + ${fs.fillers.toLocaleString('en-US')} fillers · ${forestStats.patches} patches\n` +
       (fs.mode === 'simple' ? `simple ${fs.simple} · bare ${fs.bare}` : `near ${fs.near} · mid ${fs.mid} · far ${fs.far}`) + ` · lights ${fs.lightsBulbs}` : '') +
+    (state.look === 'natural' ? `\nwind ${wind.speed.toFixed(1)} m/s · Beaufort ${wind.beaufort}${wind.strip > 0.01 ? ` · ${(wind.strip * 100).toFixed(0)}% leaves stripped` : ''} · particles ${particles.stats.active}` : '\nclassic look (v0.1.0)') +
     `\nv${VERSION}`;
   dirty = false;
 }
@@ -402,9 +489,11 @@ addEventListener('resize', () => { dirty = true; });
 // ------------------------------------------------------------------ test API
 window.demo = {
   renderer, scene, camera, kit, state, species: SPECIES.map((s) => s.key), seasons: DSEASONS.map((s) => s.key), table: SPECIES_TABLE,
-  get forest() { return forest; },
+  get forest() { return forest; }, wind, particles, kits, windPresets: WIND_PRESETS,
   pause() { paused = true; }, resume() { paused = false; },
   camString() { return camString(); },
+  // camera `eye` m above the demo terrain at (x, z), looking at a point `th` m above the terrain at (tx, tz)
+  walk(x, z, eye, tx, tz, th) { window.demo.look([x, hill(x, z) + eye, z], [tx, hill(tx, tz) + th, tz]); },
   set(s) { Object.assign(state, s); build(); },
   render(dt = 0) { render(dt); },
   look(pos, target) { if (fly.enabled) fly.look(pos, target); else { camera.position.set(...pos); controls.target.set(...target); controls.update(); } },

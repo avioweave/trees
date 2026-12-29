@@ -64,7 +64,8 @@ test('LOD pools get simpler', () => {
 test('crown radius per form is the documented table (placement builds size crowns from it)', () => {
   // AvioWeave Sim's build/trees.py FORM_CROWN uses the same numbers; docs/TREES.md lists them
   const CROWN = { oak: 0.42, maple: 0.34, excurrent: 0.2, hickory: 0.26, open: 0.32, sycamore: 0.38, understory: 0.55, vase: 0.45,
-    pine_whorl: 0.22, pine_scrub: 0.26, spruce: 0.2, columnar: 0.14, pear: 0.3, multi: 0.5 };
+    pine_whorl: 0.22, pine_scrub: 0.26, spruce: 0.2, columnar: 0.14, pear: 0.3, multi: 0.5,
+    spreading: 0.62, pine_tall: 0.21, palm: 0.28, palmetto: 0.75 };
   assert.deepEqual(Object.fromEntries(Object.entries(FORMS).map(([k, f]) => [k, f.crown])), CROWN);
   const doc2 = fs.readFileSync(new URL('../docs/TREES.md', import.meta.url), 'utf8');
   for (const [k, v] of Object.entries(CROWN)) assert.match(doc2, new RegExp('`' + k + '` \\| ' + v + ' '), k);

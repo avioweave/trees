@@ -5,9 +5,11 @@
 import * as THREE from 'three';
 import { generateTree, hash32, FORMS } from './generator.js';
 import { buildGeometry, makeAtlas, makeTreeMaterial } from './render.js';
-import { TreeAtlas, midGeometry, farGeometry, crossedGeometry, makeCardMaterial } from './impostor.js';
+import { TreeAtlas, midGeometry, farGeometry, crossedGeometry, makeCardMaterial, makeNaturalCardMaterial } from './impostor.js';
+import { canopyGeometry } from './shading/canopy.js';
+import { seedFromLocation, treeRandoms } from './geoseed.js';
 import { treeState, dayOfYear as doyOf, parseDate } from './phenology.js';
-import { SPECIES_TABLE, getSpecies } from './species.js';
+import { SPECIES_TABLE, CLASSIC_SPECIES_TABLE, getSpecies, speciesTraits } from './species.js';
 
 // handy days of the year (Blue Ridge calendar at 200 m, see docs/TREES.md); every species has its own dates
 export const SEASONS = [
@@ -60,24 +62,37 @@ const setInst = (geo, st, extra = {}) => {
 };
 
 export class TreeKit {
-  // outwardLight: see makeTreeMaterial (default false = the sim's look)
-  constructor({ renderer = null, species = SPECIES_TABLE, outwardLight = false } = {}) {
+  // look: 'natural' (default: canopy light, wind) | 'classic' (v0.1.0 exactly; outwardLight as before, default table
+  // the classic 33); wind: a Wind (shading/wind.js) for natural trees that move, null = still
+  constructor({ renderer = null, species = null, outwardLight = false, look = 'natural', wind = null } = {}) {
     this.renderer = renderer;
     this.outwardLight = outwardLight;
-    this.table = species;
+    this.look = look === 'classic' ? 'classic' : 'natural';
+    this.natural = this.look === 'natural';
+    this.wind = wind;
+    this.table = species || (this.natural ? SPECIES_TABLE : CLASSIC_SPECIES_TABLE);
     this.atlas = null;
     this.geos = new Map();
   }
 
-  leafAtlas() { return (this.atlas ||= makeAtlas()); }
-  material() { return (this.mat ||= makeTreeMaterial(this.leafAtlas(), { outwardLight: this.outwardLight })); }
+  leafAtlas() { return (this.atlas ||= makeAtlas({ extra: this.natural })); }
+  material() { return (this.mat ||= makeTreeMaterial(this.leafAtlas(), { outwardLight: this.outwardLight, look: this.look, wind: this.wind })); }
 
   // generator geometry (normalized to height 1), cached per species / level / seed; same seed hash as the Forest's
   // near variants (seed 0 and 1 are the two variants a Forest draws)
-  geometry(sp, lod = 0, seed = 0) {
+  classicGeometry(sp, lod = 0, seed = 0) {
     const k = `${sp.id}:${lod}:${seed}`;
     let g = this.geos.get(k);
     if (!g) { g = buildGeometry(generateTree(sp, hash32(sp.id, lod, seed, 2027), lod), sp, lod); this.geos.set(k, g); }
+    return g;
+  }
+
+  // the geometry the kit's material draws (natural: with canopy attributes)
+  geometry(sp, lod = 0, seed = 0) {
+    if (!this.natural) return this.classicGeometry(sp, lod, seed);
+    const k = `n:${sp.id}:${lod}:${seed}`;
+    let g = this.geos.get(k);
+    if (!g) { g = canopyGeometry(this.classicGeometry(sp, lod, seed), speciesTraits(sp, this.table)); this.geos.set(k, g); }
     return g;
   }
 
@@ -94,15 +109,21 @@ export class TreeKit {
     const H = o.height ?? (sp.height_m[0] + sp.height_m[1]) / 2;
     const F = FORMS[sp.form];
     const W = (o.crown ?? H * F.crown) / F.crown;
-    const geo = this.geometry(sp, lod, o.seed ?? 0).clone();
+    // location: { lat, lon } | { x, y } (geoseed.js): the tree's own seed (shape, rotation, phenology offset), the
+    // same on every visit
+    const locSeed = o.location ? seedFromLocation(o.location, sp, o.salt || 0) : null;
+    const rnd = locSeed !== null ? treeRandoms(locSeed) : null;
+    const geo = this.geometry(sp, lod, locSeed ?? o.seed ?? 0).clone();
     const snow = o.snow ?? SEASONS.find((x) => x.key === o.season)?.snow ?? false;
-    const st = treeInstanceState(sp, { dayOfYear: resolveDay(o), elevation: o.elevation, u: o.u, snow, height: H, table: this.table });
+    const st = treeInstanceState(sp, { dayOfYear: resolveDay(o), elevation: o.elevation, u: o.u ?? rnd?.u, snow, height: H, table: this.table });
     setInst(geo, st);
     const im = new THREE.InstancedMesh(geo, this.material(), 1);
-    im.setMatrixAt(0, new THREE.Matrix4().makeScale(W, H, W));
+    const m4 = new THREE.Matrix4().makeScale(W * (rnd ? rnd.aspect : 1), H, W / (rnd ? rnd.aspect : 1));
+    if (rnd) m4.premultiply(new THREE.Matrix4().makeRotationY(rnd.rotation));
+    im.setMatrixAt(0, m4);
     im.computeBoundingSphere();
     im.name = `tree:${sp.key}:${lod}`;
-    im.userData = { species: sp.key, lod, tris: geo.userData.tris, phase: st.state };
+    im.userData = { species: sp.key, lod, tris: geo.userData.tris, phase: st.state, seed: locSeed ?? (o.seed ?? 0) };
     return im;
   }
 
@@ -110,11 +131,17 @@ export class TreeKit {
   cardInfo(sp) {
     if (!this.cards) {
       if (!this.renderer) throw new Error('avioweave-trees: TreeKit needs { renderer } for impostors');
-      this.cards = new TreeAtlas(this.renderer, this.leafAtlas());
-      this.midMat = makeCardMaterial(this.cards.rt.texture, false);
-      this.farMat = makeCardMaterial(this.cards.rt.texture, true);
+      if (this.natural) {
+        this.cards = new TreeAtlas(this.renderer, this.leafAtlas(), { natural: true, slots: this.table.species.length });
+        this.midMat = makeNaturalCardMaterial(this.cards, false, { wind: this.wind });
+        this.farMat = makeNaturalCardMaterial(this.cards, true, { wind: this.wind });
+      } else {
+        this.cards = new TreeAtlas(this.renderer, this.leafAtlas());
+        this.midMat = makeCardMaterial(this.cards.rt.texture, false);
+        this.farMat = makeCardMaterial(this.cards.rt.texture, true);
+      }
     }
-    const s = this.cards.info(sp, this.geometry(sp, 0, 0));
+    const s = this.cards.info(sp, this.classicGeometry(sp, 0, 0), this.natural ? speciesTraits(sp, this.table) : null);
     const bark = new THREE.Color(sp.bark);
     return { slot: s.slot, side: s.side, top: s.top, crownBase: s.crownBase, bark: [bark.r, bark.g, bark.b] };
   }
@@ -151,7 +178,7 @@ export class TreeKit {
     for (const g of this.geos.values()) g.dispose();
     this.geos.clear();
     this.mat?.dispose(); this.midMat?.dispose(); this.farMat?.dispose();
-    this.cards?.rt.dispose(); this.atlas?.dispose();
+    this.cards?.rt.dispose(); this.cards?.aux?.dispose(); this.atlas?.dispose();
   }
 }
 

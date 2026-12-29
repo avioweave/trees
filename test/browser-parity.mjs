@@ -31,7 +31,7 @@ function records(p) {
   let s = 1234 + p * 77; const R = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
   const out = [];
   for (let i = 0; i < 1400; i++) {
-    const sp = SPECIES[Math.floor(R() * SPECIES.length)];
+    const sp = table.species[Math.floor(R() * table.species.length)];
     const yard = i % 23 === 0;
     out.push({ e: p * 300 - 300 + R() * 300, n: R() * 600 - 300, g: 150 + R() * 40, h: yard ? 8 + R() * 8 : 8 + R() * 22, cr: 2 + R() * 6, sp: sp.id,
       fl: yard ? FLAGS.HOME : 0, prop: yard ? 1 + (i % 40) : 0, id: (Math.floor(R() * 4294967296)) >>> 0 });
@@ -55,7 +55,7 @@ for (const c of cases) {
   const simTable = structuredClone(table);
   const sim = new SimForest({ layers: { flora: { zooms: [15], coverage: {} } } }, {}, app, simTable);
   sim.applySettings({ treeDate: c.date, treeSnow: !!c.snow, holidayLights: true, trees: c.mode }, 'high');
-  const lib = new Forest({ renderer, species: table, mode: c.mode, date: c.date, snow: !!c.snow, lights: true, ground: (g) => href + (g - href) * exag });
+  const lib = new Forest({ renderer, look: 'classic', species: table, mode: c.mode, date: c.date, snow: !!c.snow, lights: true, ground: (g) => href + (g - href) * exag });
   for (let p = 0; p < 3; p++) {
     const recs = records(p);
     lib.addPatch('p' + p, recs);
@@ -110,7 +110,11 @@ const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 await page.goto(`http://127.0.0.1:${port}/parity.html`);
-await page.waitForFunction(() => window.parity || null, null, { timeout: 600000 }).catch(() => {});
+// stop early on a page error instead of waiting out the timeout
+await Promise.race([
+  page.waitForFunction(() => window.parity || null, null, { timeout: 600000 }).catch(() => {}),
+  new Promise((r) => { const t = setInterval(() => { if (errors.length) { clearInterval(t); r(); } }, 250); }),
+]);
 const res = await page.evaluate(() => window.parity);
 await browser.close(); server.close();
 console.log('sim:', SIM);

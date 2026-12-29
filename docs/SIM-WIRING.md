@@ -4,6 +4,12 @@ AvioWeave Sim still carries its own copy of these modules in `web/js/trees/`. Sw
 a later step; this page is the plan. The library was checked against sim v0.2.3: same inputs, same output
 (`npm test` runs `test/parity.test.mjs`; `test/browser-parity.mjs` compares the two forests' instance buffers).
 
+**Since v0.2.0** the library's default is the new `look: 'natural'` (light through leaves, wind, added species). To
+switch the sim over with no visible change, construct the `Forest` with `look: 'classic'` (that is what the parity
+tests run); then move to `look: 'natural'` and a shared `Wind` (`forest.wind`, driven from the sim's weather) as a
+separate, visible step. The natural look also needs `forest.particleEmitters()` → `FallingParticles` if the sim wants
+falling leaves and storm debris, and `quality` (detail tiers) in place of `detail`.
+
 ## 1. Vendor or install the library
 
 Either copy `src/` to `web/vendor/avioweave-trees/` (no build step; the sim already vendors three r187) or add

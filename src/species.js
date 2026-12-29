@@ -1,6 +1,9 @@
-// GENERATED from species.json by scripts/build-species.mjs (npm run species). Do not edit by hand.
-// Species table: day-of-year phenology, colors, crown forms, heights; see docs/TREES.md for sources.
-export const SPECIES_TABLE = {
+// GENERATED from species.json, species-added.json and traits.json by scripts/build-species.mjs (npm run species).
+// Do not edit by hand. Species table: day-of-year phenology, colors, crown forms, heights; docs/TREES.md and
+// docs/SOURCES.md for sources.
+
+// AvioWeave Sim's table exactly (v0.1.0 / look 'classic')
+export const CLASSIC_SPECIES_TABLE = {
  "format": "county-sim/tree-species@1",
  "doy_reference": "Day of year at Front Royal (38.92 N, 200 m), mean year. Spring dates shift later by 4 days per 122 m (400 ft) of elevation and fall dates earlier by 2.5 days per 122 m (Hopkins' bioclimatic law, approximation).",
  "sources": [
@@ -1252,8 +1255,791 @@ export const SPECIES_TABLE = {
   }
  ]
 };
+// species added after v0.1.0
+export const ADDED_SPECIES = [
+ {
+  "id": 50,
+  "key": "sabal_palm",
+  "common": "Cabbage palmetto (sabal palm)",
+  "latin": "Sabal palmetto",
+  "fia_spcd": [
+   911
+  ],
+  "kind": "palm",
+  "form": "palm",
+  "card": "fan",
+  "planted": false,
+  "native": true,
+  "evergreen": true,
+  "height_m": [
+   10,
+   20
+  ],
+  "bark": "#8a7f6e",
+  "colors": {
+   "spring": "#5d7a44",
+   "summer": "#4f6c3c",
+   "fall": [
+    "#4f6c3c",
+    "#5a6c3c"
+   ],
+   "winter": "#55683c",
+   "new_growth": "#7a9450",
+   "flower": "#efe6c4"
+  },
+  "pheno": {
+   "bud": 110,
+   "leaf": 150,
+   "flower": [
+    196,
+    232
+   ]
+  },
+  "note": "Florida's state tree; fan fronds on a bare trunk; cream flower sprays in summer, black fruit in fall"
+ },
+ {
+  "id": 51,
+  "key": "saw_palmetto",
+  "common": "Saw palmetto",
+  "latin": "Serenoa repens",
+  "kind": "palm",
+  "form": "palmetto",
+  "card": "fan",
+  "planted": false,
+  "native": true,
+  "evergreen": true,
+  "shrub": true,
+  "height_m": [
+   1,
+   2.5
+  ],
+  "bark": "#6e6352",
+  "colors": {
+   "spring": "#6c8a52",
+   "summer": "#5e7e4a",
+   "fall": [
+    "#5e7e4a",
+    "#66804a"
+   ],
+   "winter": "#62784a",
+   "new_growth": "#86a060",
+   "flower": "#f1ead0"
+  },
+  "pheno": {
+   "bud": 105,
+   "leaf": 145,
+   "flower": [
+    125,
+    160
+   ]
+  },
+  "note": "low clumps of fan fronds under southern pines; some forms silver-blue"
+ },
+ {
+  "id": 52,
+  "key": "live_oak",
+  "common": "Southern live oak",
+  "latin": "Quercus virginiana",
+  "fia_spcd": [
+   838
+  ],
+  "kind": "broad",
+  "form": "spreading",
+  "card": "broad",
+  "planted": false,
+  "native": true,
+  "evergreen": true,
+  "height_m": [
+   12,
+   20
+  ],
+  "bark": "#4e4840",
+  "colors": {
+   "spring": "#7c9a56",
+   "summer": "#3e5a2e",
+   "fall": [
+    "#3e5a2e",
+    "#465c30"
+   ],
+   "winter": "#455a32",
+   "new_growth": "#8aa860",
+   "flower": "#c8b060"
+  },
+  "pheno": {
+   "bud": 80,
+   "leaf": 110,
+   "flower": [
+    78,
+    105
+   ]
+  },
+  "note": "wide spreading crown, nearly evergreen: old leaves drop in spring as new ones open"
+ },
+ {
+  "id": 53,
+  "key": "slash_pine",
+  "common": "Slash pine",
+  "latin": "Pinus elliottii",
+  "fia_spcd": [
+   111
+  ],
+  "kind": "conifer",
+  "form": "pine_tall",
+  "card": "needle",
+  "planted": false,
+  "native": true,
+  "height_m": [
+   20,
+   30
+  ],
+  "bark": "#6a4e3c",
+  "colors": {
+   "spring": "#6c9050",
+   "summer": "#3e5c34",
+   "fall": [
+    "#3e5c34",
+    "#465e34"
+   ],
+   "winter": "#405a34",
+   "new_growth": "#7aa058"
+  },
+  "pheno": {
+   "bud": 75,
+   "leaf": 125
+  },
+  "note": "long needles in tufts at the branch ends, plated orange-brown bark; pollen in late winter"
+ },
+ {
+  "id": 54,
+  "key": "longleaf_pine",
+  "common": "Longleaf pine",
+  "latin": "Pinus palustris",
+  "fia_spcd": [
+   121
+  ],
+  "kind": "conifer",
+  "form": "pine_tall",
+  "card": "needle",
+  "planted": false,
+  "native": true,
+  "height_m": [
+   24,
+   34
+  ],
+  "bark": "#6e5040",
+  "colors": {
+   "spring": "#78985a",
+   "summer": "#466236",
+   "fall": [
+    "#466236",
+    "#4c6436"
+   ],
+   "winter": "#486034",
+   "new_growth": "#b8c8a0"
+  },
+  "pheno": {
+   "bud": 70,
+   "leaf": 125
+  },
+  "note": "very long needles in big brush-like tufts on a tall clean trunk; white candles in spring"
+ },
+ {
+  "id": 55,
+  "key": "bald_cypress",
+  "common": "Bald cypress",
+  "latin": "Taxodium distichum",
+  "fia_spcd": [
+   221
+  ],
+  "kind": "conifer",
+  "form": "spruce",
+  "card": "scale",
+  "planted": false,
+  "native": true,
+  "deciduous": true,
+  "height_m": [
+   20,
+   35
+  ],
+  "bark": "#8a6a50",
+  "colors": {
+   "spring": "#a4c874",
+   "summer": "#557a3a",
+   "fall": [
+    "#b4602a",
+    "#9a5228"
+   ],
+   "winter": "#8a6a50"
+  },
+  "pheno": {
+   "bud": 100,
+   "leaf": 128,
+   "color": 290,
+   "peak": 305,
+   "drop": 322
+  },
+  "note": "a deciduous conifer of swamps and river banks: feathery needles turn rust-orange and drop"
+ },
+ {
+  "id": 56,
+  "key": "southern_magnolia",
+  "common": "Southern magnolia",
+  "latin": "Magnolia grandiflora",
+  "fia_spcd": [
+   652
+  ],
+  "kind": "broad",
+  "form": "pear",
+  "card": "broad",
+  "planted": false,
+  "native": true,
+  "evergreen": true,
+  "height_m": [
+   15,
+   25
+  ],
+  "bark": "#7a7468",
+  "colors": {
+   "spring": "#5e7e40",
+   "summer": "#34502a",
+   "fall": [
+    "#34502a",
+    "#3a522a"
+   ],
+   "winter": "#36502c",
+   "new_growth": "#7a9850",
+   "flower": "#f6f2e4"
+  },
+  "pheno": {
+   "bud": 105,
+   "leaf": 135,
+   "flower": [
+    140,
+    178
+   ]
+  },
+  "note": "big glossy evergreen leaves; large white flowers in late spring; red seeds in fall"
+ },
+ {
+  "id": 57,
+  "key": "sweetgum",
+  "common": "Sweetgum",
+  "latin": "Liquidambar styraciflua",
+  "fia_spcd": [
+   611
+  ],
+  "kind": "broad",
+  "form": "excurrent",
+  "card": "palmate",
+  "planted": false,
+  "native": true,
+  "height_m": [
+   18,
+   30
+  ],
+  "bark": "#6a6258",
+  "colors": {
+   "spring": "#a8c870",
+   "summer": "#3e6430",
+   "fall": [
+    "#b0202a",
+    "#7c2c5c"
+   ]
+  },
+  "pheno": {
+   "bud": 100,
+   "leaf": 122,
+   "color": 285,
+   "peak": 306,
+   "drop": 326
+  },
+  "note": "star leaves, red to purple fall; spiky seed balls hang on through winter"
+ },
+ {
+  "id": 58,
+  "key": "eastern_cottonwood",
+  "common": "Eastern cottonwood",
+  "latin": "Populus deltoides",
+  "fia_spcd": [
+   742
+  ],
+  "kind": "broad",
+  "form": "open",
+  "card": "broad",
+  "planted": false,
+  "native": true,
+  "height_m": [
+   25,
+   35
+  ],
+  "bark": "#7c786c",
+  "colors": {
+   "spring": "#b6d07a",
+   "summer": "#4a7034",
+   "fall": [
+    "#d4b032",
+    "#c09a30"
+   ],
+   "flower": "#8a3a30"
+  },
+  "pheno": {
+   "bud": 92,
+   "leaf": 118,
+   "flower": [
+    68,
+    95
+   ],
+   "color": 275,
+   "peak": 292,
+   "drop": 312
+  },
+  "note": "river bottoms; flat leaf stalks make the leaves flutter in any breeze; cotton seeds in early summer"
+ },
+ {
+  "id": 59,
+  "key": "american_holly",
+  "common": "American holly",
+  "latin": "Ilex opaca",
+  "fia_spcd": [
+   591
+  ],
+  "kind": "broad",
+  "form": "pear",
+  "card": "broad",
+  "planted": false,
+  "native": true,
+  "evergreen": true,
+  "height_m": [
+   8,
+   15
+  ],
+  "bark": "#8e8a80",
+  "colors": {
+   "spring": "#5a7a3a",
+   "summer": "#2e4a26",
+   "fall": [
+    "#2e4a26",
+    "#334c28"
+   ],
+   "winter": "#30482a",
+   "new_growth": "#6e8c46",
+   "flower": "#f2f0e6"
+  },
+  "pheno": {
+   "bud": 115,
+   "leaf": 140,
+   "flower": [
+    128,
+    150
+   ]
+  },
+  "note": "spiny glossy evergreen leaves; red berries on female trees through winter"
+ }
+];
+// the default table: the classic species, then the added ones (ids never change)
+export const SPECIES_TABLE = { ...CLASSIC_SPECIES_TABLE, species: [...CLASSIC_SPECIES_TABLE.species, ...ADDED_SPECIES] };
 export const SPECIES = SPECIES_TABLE.species;
 export const SPECIES_KEYS = SPECIES.map((s) => s.key);
+// per-species zones, wind response and leaf optics (traits.json)
+export const TRAITS = {
+ "format": "avioweave-trees/traits@1",
+ "note": "Per-species traits that are not in AvioWeave Sim's table: USDA hardiness zones (number = zone, .5 = 'b': 7.5 = 7b), wind response and leaf optics for the 'natural' look. Zones: estimates from each species' range and extreme minimum temperature in Silvics of North America (or the Woody Plant Seed Manual / USDA PLANTS for species it does not cover) against the USDA Plant Hardiness Zone Map bands; see docs/SOURCES.md. Wind and optics values are visual calibration estimates (relative numbers), not measurements: flex = trunk compliance (1 = typical broadleaf), flutter = leaf flutter (cottonwood's flat petioles ~3), kappa = crown optical density (light extinction per crown radius), thin = leaf light transmission strength 0..1, sheen = waxy specular 0..1.",
+ "defaults": {
+  "broad": {
+   "flex": 1,
+   "flutter": 1,
+   "kappa": 2.3,
+   "thin": 0.85,
+   "sheen": 0.05
+  },
+  "conifer": {
+   "flex": 1.1,
+   "flutter": 0.3,
+   "kappa": 2.8,
+   "thin": 0.3,
+   "sheen": 0.08
+  },
+  "palm": {
+   "flex": 2.6,
+   "flutter": 1.2,
+   "kappa": 1.1,
+   "thin": 0.5,
+   "sheen": 0.25
+  }
+ },
+ "species": {
+  "white_oak": {
+   "zones": [
+    3.5,
+    9
+   ],
+   "flex": 0.8,
+   "thin": 0.75
+  },
+  "chestnut_oak": {
+   "zones": [
+    4.5,
+    8
+   ],
+   "flex": 0.85,
+   "thin": 0.75
+  },
+  "red_oak": {
+   "zones": [
+    3.5,
+    8
+   ],
+   "flex": 0.85,
+   "thin": 0.75
+  },
+  "scarlet_oak": {
+   "zones": [
+    4.5,
+    9
+   ],
+   "flex": 0.9,
+   "thin": 0.8,
+   "sheen": 0.12
+  },
+  "black_oak": {
+   "zones": [
+    3.5,
+    9
+   ],
+   "flex": 0.85,
+   "thin": 0.75,
+   "sheen": 0.1
+  },
+  "red_maple": {
+   "zones": [
+    3,
+    9.5
+   ],
+   "flutter": 1.3,
+   "kappa": 2.6
+  },
+  "sugar_maple": {
+   "zones": [
+    3,
+    8
+   ],
+   "kappa": 3
+  },
+  "tulip_poplar": {
+   "zones": [
+    4.5,
+    9
+   ],
+   "flutter": 1.4,
+   "kappa": 2.2
+  },
+  "mockernut": {
+   "zones": [
+    4.5,
+    9
+   ],
+   "flutter": 1.2,
+   "kappa": 1.9
+  },
+  "pignut": {
+   "zones": [
+    4.5,
+    9
+   ],
+   "flutter": 1.2,
+   "kappa": 1.9
+  },
+  "shagbark": {
+   "zones": [
+    4,
+    8.5
+   ],
+   "flutter": 1.2,
+   "kappa": 1.8
+  },
+  "black_walnut": {
+   "zones": [
+    4,
+    9
+   ],
+   "flutter": 1.4,
+   "kappa": 1.5
+  },
+  "sycamore": {
+   "zones": [
+    4.5,
+    9
+   ],
+   "flutter": 1.1,
+   "kappa": 2
+  },
+  "black_locust": {
+   "zones": [
+    3.5,
+    8.5
+   ],
+   "flex": 1.1,
+   "flutter": 1.5,
+   "kappa": 1.4
+  },
+  "dogwood": {
+   "zones": [
+    5,
+    9
+   ],
+   "flex": 1.3,
+   "kappa": 2.2
+  },
+  "redbud": {
+   "zones": [
+    4.5,
+    9
+   ],
+   "flex": 1.3,
+   "flutter": 1.4,
+   "kappa": 1.9
+  },
+  "black_cherry": {
+   "zones": [
+    3,
+    9
+   ],
+   "flex": 1.1,
+   "kappa": 2,
+   "sheen": 0.2
+  },
+  "sassafras": {
+   "zones": [
+    4.5,
+    9
+   ],
+   "flex": 1.2,
+   "kappa": 1.7
+  },
+  "beech": {
+   "zones": [
+    3.5,
+    9
+   ],
+   "kappa": 3.1,
+   "sheen": 0.15
+  },
+  "white_ash": {
+   "zones": [
+    3.5,
+    9
+   ],
+   "flutter": 1.3,
+   "kappa": 1.7
+  },
+  "blackgum": {
+   "zones": [
+    4.5,
+    9
+   ],
+   "kappa": 2.3,
+   "sheen": 0.2
+  },
+  "silver_maple": {
+   "zones": [
+    3,
+    9
+   ],
+   "flex": 1.2,
+   "flutter": 1.6,
+   "kappa": 1.9
+  },
+  "boxelder": {
+   "zones": [
+    2.5,
+    9
+   ],
+   "flex": 1.3,
+   "flutter": 1.4,
+   "kappa": 1.7
+  },
+  "sweet_birch": {
+   "zones": [
+    3.5,
+    8
+   ],
+   "flex": 1.4,
+   "flutter": 1.6,
+   "kappa": 1.9
+  },
+  "white_pine": {
+   "zones": [
+    3,
+    8
+   ],
+   "flex": 1.2,
+   "kappa": 1.7,
+   "flutter": 0.5
+  },
+  "virginia_pine": {
+   "zones": [
+    4.5,
+    8
+   ],
+   "flex": 1.2,
+   "kappa": 1.8
+  },
+  "pitch_pine": {
+   "zones": [
+    4.5,
+    7.5
+   ],
+   "flex": 1.1,
+   "kappa": 1.8
+  },
+  "hemlock": {
+   "zones": [
+    3.5,
+    7.5
+   ],
+   "flex": 1.1,
+   "kappa": 3.2
+  },
+  "red_cedar": {
+   "zones": [
+    2.5,
+    9.5
+   ],
+   "flex": 0.9,
+   "kappa": 3.4
+  },
+  "callery_pear": {
+   "zones": [
+    5,
+    9
+   ],
+   "flex": 1,
+   "kappa": 2.8,
+   "sheen": 0.3
+  },
+  "crape_myrtle": {
+   "zones": [
+    7,
+    10
+   ],
+   "flex": 1.4,
+   "kappa": 1.8,
+   "sheen": 0.15
+  },
+  "norway_spruce": {
+   "zones": [
+    2.5,
+    7.5
+   ],
+   "flex": 1,
+   "kappa": 3.3
+  },
+  "leyland": {
+   "zones": [
+    6,
+    10
+   ],
+   "flex": 0.9,
+   "kappa": 3.5
+  },
+  "sabal_palm": {
+   "zones": [
+    8,
+    11.5
+   ],
+   "flex": 2.8
+  },
+  "saw_palmetto": {
+   "zones": [
+    8,
+    11.5
+   ],
+   "flex": 1.6,
+   "flutter": 1.4,
+   "kappa": 1.6
+  },
+  "live_oak": {
+   "zones": [
+    7.5,
+    10.5
+   ],
+   "flex": 0.6,
+   "kappa": 2.7,
+   "thin": 0.45,
+   "sheen": 0.3,
+   "flutter": 0.6
+  },
+  "slash_pine": {
+   "zones": [
+    8,
+    10.5
+   ],
+   "flex": 1.3,
+   "kappa": 1.5,
+   "flutter": 0.6
+  },
+  "longleaf_pine": {
+   "zones": [
+    7.5,
+    10
+   ],
+   "flex": 1.3,
+   "kappa": 1.4,
+   "flutter": 0.7
+  },
+  "bald_cypress": {
+   "zones": [
+    4.5,
+    10
+   ],
+   "flex": 1,
+   "kappa": 2.2,
+   "thin": 0.5,
+   "flutter": 0.6
+  },
+  "southern_magnolia": {
+   "zones": [
+    6.5,
+    10
+   ],
+   "flex": 0.9,
+   "kappa": 3,
+   "thin": 0.35,
+   "sheen": 0.65,
+   "flutter": 0.5
+  },
+  "sweetgum": {
+   "zones": [
+    5.5,
+    9.5
+   ],
+   "kappa": 2.4,
+   "sheen": 0.2,
+   "flutter": 1.2
+  },
+  "eastern_cottonwood": {
+   "zones": [
+    2.5,
+    9.5
+   ],
+   "flex": 1.2,
+   "flutter": 3,
+   "kappa": 2,
+   "sheen": 0.2
+  },
+  "american_holly": {
+   "zones": [
+    5.5,
+    9.5
+   ],
+   "flex": 0.9,
+   "kappa": 3.2,
+   "thin": 0.3,
+   "sheen": 0.55,
+   "flutter": 0.4
+  }
+ }
+};
 const BY_KEY = new Map(SPECIES.map((s) => [s.key, s]));
 const BY_ID = new Map(SPECIES.map((s) => [s.id, s]));
 // species entry by key ('white_oak'), id (1) or the entry itself; undefined when unknown
@@ -1261,4 +2047,11 @@ export function getSpecies(k, table = SPECIES_TABLE) {
   if (k && typeof k === 'object') return k;
   if (table !== SPECIES_TABLE) return table.species.find((s) => s.key === k || s.id === k);
   return typeof k === 'number' ? BY_ID.get(k) : BY_KEY.get(k);
+}
+// traits of a species (key, id or entry): the kind's defaults overlaid with the species' own values;
+// species unknown to traits.json (your own table) get the defaults of their kind
+export function speciesTraits(k, table = SPECIES_TABLE) {
+  const sp = getSpecies(k, table) || getSpecies(k);
+  const kind = sp && TRAITS.defaults[sp.kind] ? sp.kind : 'broad';
+  return { zones: null, ...TRAITS.defaults[kind], ...(sp ? TRAITS.species[sp.key] : null) };
 }

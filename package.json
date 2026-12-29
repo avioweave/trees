@@ -1,13 +1,15 @@
 {
   "name": "@avioweave/trees",
-  "version": "0.1.1",
-  "description": "AvioWeave Trees: procedural three.js trees for 33 eastern North American species, with real branches and leaf cards, a full year of seasons (bud break, flowers, fall color, leaf drop, bare twigs, snow), near / mid / far levels of detail with baked impostors, an instanced forest renderer and holiday lights. Part of the AvioWeave family.",
+  "version": "0.2.0",
+  "description": "AvioWeave Trees: procedural three.js trees for 43 eastern and southern North American species (palms and southern pines included), with real branches and leaf cards, sunlight through the leaves, wind from calm to hurricane with falling leaves and storm debris, a full year of seasons, near / mid / far levels of detail with baked impostors, detail tiers, location seeds, an instanced forest renderer and holiday lights. Part of the AvioWeave family.",
   "type": "module",
   "main": "src/index.js",
   "exports": {
     ".": "./src/index.js",
     "./species.json": "./src/species.json",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./species-added.json": "./src/species-added.json",
+    "./traits.json": "./src/traits.json"
   },
   "files": [
     "src/",
@@ -36,7 +38,9 @@
     "level-of-detail",
     "phenology",
     "seasons",
-    "flight-simulator"
+    "flight-simulator",
+    "wind",
+    "translucency"
   ],
   "author": "Lewis Moten",
   "license": "MIT",

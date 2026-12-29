@@ -1,9 +1,9 @@
 // AvioWeave Trees: procedural three.js trees, seasons, levels of detail, impostors, forests and holiday lights.
 // Plain ES modules; `three` is a peer dependency (import map or bundler: 'three' and 'three/addons/').
-export const VERSION = '0.1.1';
+export const VERSION = '0.2.0';
 
 // data
-export { SPECIES_TABLE, SPECIES, SPECIES_KEYS, getSpecies } from './species.js';
+export { SPECIES_TABLE, SPECIES, SPECIES_KEYS, getSpecies, CLASSIC_SPECIES_TABLE, ADDED_SPECIES, TRAITS, speciesTraits } from './species.js';
 
 // pure (no three.js, run in node or a worker): skeletons, seasons, lights styles, clearings
 export { generateTree, fingerprint, mulberry32, hash32, FORMS } from './generator.js';
@@ -15,10 +15,18 @@ export { propertyStyle, LIGHT_SPECIES, HolidayLights } from './lights.js';
 
 // three.js: single trees
 export { TreeKit, createTree, treeInstanceState, resolveDay, lodIndex, SEASONS } from './tree.js';
-export { buildGeometry, makeAtlas, makeTreeMaterial, CELL, DITHER_GLSL } from './render.js';
-export { TreeAtlas, midGeometry, farGeometry, crossedGeometry, makeCardMaterial, CELL_PX, GRID, CELLS_PER_SP, VIEWS } from './impostor.js';
+export { buildGeometry, makeAtlas, makeTreeMaterial, makeNaturalTreeMaterial, CELL, CELL_EXTRA, DITHER_GLSL } from './render.js';
+export { TreeAtlas, midGeometry, farGeometry, crossedGeometry, makeCardMaterial, makeNaturalCardMaterial, CELL_PX, GRID, CELLS_PER_SP, VIEWS } from './impostor.js';
+
+// shading modules (self-contained GLSL + helpers: wind, canopy light, canopy attributes)
+export { Wind, WIND_PRESETS, WIND_DEFAULTS, BEAUFORT, SAFFIR_SIMPSON, windPreset, beaufortForce, stripTarget, windGust, WIND_GLSL, windProjectVertex } from './shading/wind.js';
+export { LEAF_LIGHT_PARS, LEAF_SKY_TRANSMISSION } from './shading/leaf-light.js';
+export { canopyGeometry, canopyAO, crownEllipsoid } from './shading/canopy.js';
 export { simpleGeometries, branchTexture, makeLeafMaterial, makeBareMaterial } from './simple.js';
 
 // three.js: forests
-export { Forest, FOREST_DEFAULTS, makePatch, addFillers, FLAGS, TREE_DETAIL, TREE_MODES, NV } from './forest.js';
+export { Forest, FOREST_DEFAULTS, makePatch, addFillers, FLAGS, TREE_DETAIL, TREE_MODES, TREE_LOOKS, NV } from './forest.js';
 export { makeCanvas } from './canvas.js';
+export { FallingParticles, PARTICLE_KINDS, PARTICLE_DEFAULTS } from './particles.js';
+export { seedFromLocation, treeRandoms } from './geoseed.js';
+export { DETAIL_TIERS, QUALITY, QUALITY_DEFAULT, qualityPreset } from './detail.js';

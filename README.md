@@ -4,11 +4,13 @@
 
 [![AvioWeave Trees: 33 species. Four seasons. A flowering tree, a green summer oak, a red fall maple and a snowy bare tree stand side by side over a valley at sunset.](docs/social-preview-640.jpg)](docs/social-preview.jpg)
 
-Procedural trees for three.js: 33 species of the eastern United States, each with real branches and leaf cards,
-each going through its own year (bud break, spring flowers, summer leaf, fall color, leaf drop, bare winter twigs,
-snow), at three levels of detail plus baked impostors, and an instanced forest renderer that draws tens of thousands
-of trees in a few dozen draw calls. Holiday lights on yard conifers too. Every texture is drawn in code: the library
-downloads nothing.
+Procedural trees for three.js: 43 species of the eastern and southern United States (palms and southern pines
+included), each with real branches and leaf cards, each going through its own year (bud break, spring flowers,
+summer leaf, fall color, leaf drop, bare winter twigs, snow), at three levels of detail plus baked impostors, and an
+instanced forest renderer that draws tens of thousands of trees in a few dozen draw calls. Sunlight comes through
+the leaves (back-lit crowns glow, inner canopy stays dark), and the wind moves everything from a calm day to a
+Category 5 hurricane, with leaves and debris torn off in storms. Holiday lights on yard conifers too. Every texture is
+drawn in code: the library downloads nothing.
 
 AvioWeave Trees. Part of the AvioWeave family of browser-based flight simulator projects. AvioWeave is a collection
 of open-source libraries that connects physical flight simulator hardware to web browsers, enabling cross-platform
@@ -19,19 +21,33 @@ here as a library for any three.js scene.
 All AvioWeave libraries: https://github.com/avioweave (site: https://avioweave.github.io/)
 
 **Live demo:** https://avioweave.github.io/trees/ (any browser with WebGL 2): every species in every season, the
-levels of detail side by side, and a forest to fly over by day or by night.
+levels of detail side by side, light presets (noon, against the sun, overcast, sunset), wind presets from Beaufort 0
+to hurricane Category 5, and a Virginia or Florida-coast forest to fly over by day or by night. The "classic" look
+shows v0.1.0 for comparison.
 
 Plain JavaScript modules, no build step. [three.js](https://threejs.org/) is the only thing it needs (a peer
 dependency: you bring your own copy; tested with r187). Same species + seed + date = the same tree, every time.
 
 ![A procedural forest in fall color, seen from the air](docs/screenshots/forest-fall.jpg)
 
+![Walking into a forest toward a low sun: v0.1.0 on the left with near-black leaves, v0.2.0 on the right with the sun shining through the leaves](docs/screenshots/canopy-before-after.jpg)
+
+Against the sun, before (v0.1.0, `look: 'classic'`) and after (v0.2.0's default `look: 'natural'`).
+
+![One red oak in four lights (against the sun, noon, overcast, sunset), classic look on top, natural look below](docs/screenshots/canopy-lighting.jpg)
+
+A red oak against the sun, at noon, overcast and at sunset: classic (top) and natural (bottom).
+
+![A Florida coastal forest and a cabbage palmetto in a Category 3 hurricane; the palm is shown calm and bent over by the wind](docs/screenshots/hurricane.jpg)
+
+Florida coast in a Category 3 hurricane (53.5 m/s): leaves stripped, debris flying, the sabal palm calm and in the storm.
+
 | | |
 | --- | --- |
 | ![Sugar maple through the year](docs/screenshots/seasons-sugar-maple.jpg) | ![Flowering dogwood through the year](docs/screenshots/seasons-dogwood.jpg) |
 | Sugar maple through the year: spring bloom, late spring, summer, fall color, leaf drop, winter, winter snow | Flowering dogwood: white bracts in April, deep red in fall |
 | ![Every species in fall](docs/screenshots/gallery-fall.jpg) | ![One white oak at every level of detail](docs/screenshots/lods-white-oak.jpg) |
-| All 33 species on Oct 22 | One white oak at every level: near, mid, far, mid impostor, far impostor, simple |
+| All 43 species on Oct 22 | One white oak at every level: near, mid, far, mid impostor, far impostor, simple |
 | ![Leaf-off woods drawn with the simple archetypes](docs/screenshots/forest-winter-simple.jpg) | ![Holiday lights on yard conifers at night](docs/screenshots/forest-holiday-night.jpg) |
 | January in simple mode: bare branch cards and evergreen cones | Holiday lights on yard conifers, Dec 20 at night |
 
@@ -51,6 +67,11 @@ scene.add(new THREE.HemisphereLight(0xd6e6ff, 0x6d6450, 1.35), new THREE.Directi
 // one red maple in flower: species key, seed (variant), level, date
 const maple = createTree({ species: 'red_maple', seed: 3, lod: 'near', date: '2026-03-20' });
 scene.add(maple);                            // an InstancedMesh, 1 instance, 20 m tall (the species' mid height)
+// or a tree that is always the same at its place, and moves in the wind:
+//   const wind = new Wind(); wind.preset('beaufort-6');
+//   const kit = new TreeKit({ wind });
+//   scene.add(kit.tree({ species: 'white_oak', location: { lat: 38.9182345, lon: -78.1944567 } }));
+//   every frame: wind.update(dt);
 </script>
 ```
 
@@ -59,16 +80,25 @@ A forest:
 ```js
 import { Forest } from './src/index.js';
 
-const forest = new Forest({ renderer, date: '2026-10-22', mode: 'procedural' });
+const forest = new Forest({ renderer, date: '2026-10-22', mode: 'procedural', quality: 'high' });
 forest.addPatch('north', [                   // any number of patches (e.g. one per map tile)
   { x: 12, z: -40, y: 0, species: 'white_oak', h: 24 },
   { x: 20, z: -48, y: 0, species: 'tulip_poplar', h: 31, id: 7741 },
   // ...
 ]);
 scene.add(forest.group);
-// every frame (night switches the holiday lights to full glow):
+// every frame (night switches the holiday lights to full glow; the forest's own wind advances with the clock):
 forest.frame(camera, clockSeconds, { night: false });
+forest.wind.preset('hurricane-3');           // or forest.wind.set({ speed: 12, direction: 225, gustiness: 0.5 })
+// falling leaves and storm debris near the camera:
+const particles = new FallingParticles({ wind: forest.wind });
+scene.add(particles.group);
+// after the forest rebuilt (forest.stats.rebuilds changed): particles.setEmitters(forest.particleEmitters(camera));
+// every frame: particles.update(dt);
 ```
+
+To reproduce v0.1.0 (and AvioWeave Sim) exactly, pass `look: 'classic'` to `Forest` / `TreeKit`: the classic
+lighting, no wind, and the classic 33-species table by default. The parity tests run in that mode.
 
 With npm (not published yet): `npm install three` and add this repository as a dependency; the package name is
 `@avioweave/trees`.
@@ -76,7 +106,7 @@ With npm (not published yet): `npm install three` and add this repository as a d
 ## API
 
 Everything is exported from `src/index.js`. Coordinates: +y up; trees are generated at height 1 and scaled by the
-instance matrix. A `Forest` takes local metres as `e` (east = +x) and `n` (north = -z), or `x` / `z`.
+instance matrix. A `Forest` takes local meters as `e` (east = +x) and `n` (north = -z), or `x` / `z`.
 
 ### Single trees
 
@@ -86,7 +116,10 @@ instance matrix. A `Forest` takes local metres as `e` (east = +x) and `n` (north
   `Date`) or `season` (a `SEASONS` key), `snow`, `elevation` (m, shifts the dates), `height` (m; default the
   species' mid height), `crown` (m; default height x the form's ratio), `u` (per-tree random 0-1: ±5 days and the
   fall hue). `mesh.userData.phase` holds the phenology state.
-* **`new TreeKit({ renderer, species, outwardLight })`**: shares the leaf atlas, materials and geometry between trees.
+* `location` (`{ lat, lon }` or `{ x, y }`, see `seedFromLocation`) instead of `seed`: the tree's own shape,
+  rotation and phenology offset, identical on every visit.
+* **`new TreeKit({ renderer, species, look, wind, outwardLight })`**: shares the leaf atlas, materials and geometry
+  between trees. `look`: `'natural'` (default) or `'classic'` (v0.1.0); `wind`: a `Wind` (natural look only).
   `kit.tree(options)` as above; `kit.impostor({ ...options, level: 'mid' | 'far' })` draws the forest's impostor
   levels for one tree (needs `renderer`: the first call bakes that species into the atlas); `kit.dispose()`.
 * **`SEASONS`**: seven handy dates (`bloom` Apr 12, `spring` May 10, `summer` Jul 9, `fall` Oct 22, `late-fall`
@@ -99,15 +132,42 @@ instance matrix. A `Forest` takes local metres as `e` (east = +x) and `n` (north
 * **`new Forest(options)`** (`FOREST_DEFAULTS`): `renderer` (needed for the mid / far atlas), `species` (table),
   `detail` (`'low' | 'medium' | 'high'`, `TREE_DETAIL`), `mode` (`'procedural'` near / mid / far, or `'simple'` 7
   shared archetypes), `radius` (m, default 1800), `perPatch` (simple mode cap, 4000), `fill` (gap fillers, true),
-  `clear` (clearing shapes), `ground(g)` (patch elevation to scene y), `date`, `snow`, `lights`, `outwardLight`.
+  `clear` (clearing shapes), `ground(g)` (patch elevation to scene y), `date`, `snow`, `lights`, `look`
+  (`'natural'` default | `'classic'`), `wind` (a `Wind`; default the forest makes its own, `forest.wind`), `quality`
+  (`QUALITY`: one knob for every distance, below), `outwardLight` (classic look only).
 * `forest.addPatch(key, records | patch)`, `removePatch(key)`, `clearPatches()`, `setTrees(records)`. A record:
   `{ e, n, g }` or `{ x, z, y }`, `species` / `sp` (key or id), `h` (height m), `cr` (crown radius m), `fl`
   (`FLAGS.PLANTED | HOME | MAPPED`), `prop` (property id: yard trees with one can get holiday lights), `id` (uint32
   per-tree random; default a hash of the position). **`makePatch(records, { clear })`** builds the typed arrays
   yourself (e.g. in a worker) and `addPatch` takes them as they are.
 * `forest.frame(camera, clock, { night })` once per frame (rebuilds after ~15 m of movement or a 15 degree turn);
-  `setDate`, `setSnow`, `setLights`, `setNight`, `setDetail`, `setMode`; `forest.stats` (near / mid / far / simple /
-  bare counts, fillers, bulbs, triangles, rebuild time); `sample(e, n, r)`; `dispose()`.
+  `setDate`, `setSnow`, `setLights`, `setNight`, `setDetail`, `setMode`, `setQuality`; `forest.stats` (near / mid /
+  far / simple / bare counts, fillers, bulbs, triangles, rebuild time, and `tiers`: trees / draws / triangles per
+  detail tier); `particleEmitters(camera, radius?)`; `sample(e, n, r)`; `dispose()`.
+
+### Wind, particles, detail, location seeds (v0.2.0)
+
+* **`new Wind({ speed, direction, gustiness, turbulence, enabled, layers })`**: speed in m/s, direction the wind blows
+  from (degrees, 270 = from the west), gustiness / turbulence 0-1, `layers` = camera distances where branch sway and
+  leaf flutter fade out. `wind.update(dt)`, `wind.set({...})`, `wind.preset(key)`, `wind.beaufort`, `wind.strip`
+  (share of leaves stripped by a storm), `wind.resetStrip()`, `wind.uniforms` (shared by every material).
+  **`WIND_PRESETS`**: `beaufort-0` ... `beaufort-12`, `hurricane-1` ... `hurricane-5`; **`BEAUFORT`**,
+  **`SAFFIR_SIMPSON`** (the NWS / NHC tables), **`beaufortForce(speed)`**, **`WIND_GLSL`** and
+  **`windProjectVertex()`** to bend your own meshes with the same gusts.
+* **`new FallingParticles({ wind, radius, scale, kinds })`**: `group` (add to the scene), `setEmitters(list)`,
+  `update(dt)`, `setLight(dir, color, ambient)`, `setEnabled(on)`. **`PARTICLE_KINDS`**: leaf, petal, samara, nut,
+  cone, seedfluff, debris (size, sink speed, drift, flutter, spin, rest time, cap).
+* **`QUALITY`** (`low`, `medium`, `high`, `ultra`) and **`DETAIL_TIERS`** (`ground`, `near`, `mid`, `far`, `aerial`):
+  what each distance draws and which features run there (docs/TREES.md "Detail tiers").
+* **`seedFromLocation(location, species?, salt?)`**: a stable 32-bit seed from `{ lat, lon }` (quantized to 1e-7
+  degree, ~1 cm), `{ x, y }` / `{ e, n }` / `{ x, z }` meters in your fixed local frame (1 cm), or `{ cellId, x, y }`.
+  A Forest tree's default id is exactly this, so a tree looks the same on every visit, whatever tile or order it was
+  loaded in. **`treeRandoms(id)`**: the per-tree numbers a Forest derives from an id.
+* **`speciesTraits(species)`**: USDA hardiness zones, wind response and leaf optics (`src/traits.json`);
+  **`CLASSIC_SPECIES_TABLE`**, **`ADDED_SPECIES`**, **`TRAITS`**.
+* Shading modules (self-contained, for your own materials): **`LEAF_LIGHT_PARS`**, **`LEAF_SKY_TRANSMISSION`**,
+  **`canopyGeometry`**, **`canopyAO`**, **`crownEllipsoid`**, **`makeNaturalTreeMaterial`**,
+  **`makeNaturalCardMaterial`**.
 * **`addFillers(patch, clear)`**, **`inClearing(clear, e, n)`**, **`clearingBox(shape)`**: clearings are circles
   `{ e, n, r }` or rectangles `{ e, n, f: [fe, fn], hl, hw }`.
 
@@ -127,13 +187,15 @@ instance matrix. A `Forest` takes local metres as `e` (east = +x) and `n` (north
 * **`SPECIES_TABLE`**, **`SPECIES`**, **`SPECIES_KEYS`**, **`getSpecies(keyOrId)`**, **`FORMS`**, **`hash32`**,
   **`mulberry32`**, **`makeCanvas`** (DOM canvas or `OffscreenCanvas`, so the textures can be drawn in a worker).
 
-How the generator, levels, impostor bake, seasons and lights work, with sources: [docs/TREES.md](docs/TREES.md).
+How the generator, levels, impostor bake, natural light, wind, detail tiers, seasons and lights work:
+[docs/TREES.md](docs/TREES.md). Where every number came from: [docs/SOURCES.md](docs/SOURCES.md).
 Moving AvioWeave Sim onto this library: [docs/SIM-WIRING.md](docs/SIM-WIRING.md).
 
 ## Species
 
-33 species, 14 crown forms (`FORMS`), 7 named seasons in the demo gallery (231 species x season trees in one view),
-3 generated levels of detail plus 2 impostor levels and the simple archetypes.
+43 species (the original 33 plus 10 added in v0.2.0), 18 crown forms (`FORMS`), 7 named seasons in the demo gallery,
+3 generated levels of detail plus 2 impostor levels and the simple archetypes. Hardiness zones per species are in
+`src/traits.json`.
 
 | Key | Id | Common name | Latin name | Kind | Form | Height (m) | Flowers shown | |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -170,15 +232,41 @@ Moving AvioWeave Sim onto this library: [docs/SIM-WIRING.md](docs/SIM-WIRING.md)
 | `crape_myrtle` | 41 | Crape myrtle | *Lagerstroemia indica* | broadleaf | `multi` | 3-7 | yes | planted |
 | `norway_spruce` | 42 | Norway spruce | *Picea abies* | conifer | `spruce` | 12-25 |  | planted |
 | `leyland` | 43 | Leyland cypress | *Cupressus x leylandii* | conifer | `columnar` | 6-15 |  | planted |
+| `sabal_palm` | 50 | Cabbage palmetto (sabal palm) | *Sabal palmetto* | palm | `palm` | 10-20 | yes | native (v0.2.0) |
+| `saw_palmetto` | 51 | Saw palmetto | *Serenoa repens* | palm | `palmetto` | 1-2.5 | yes | native (v0.2.0) |
+| `live_oak` | 52 | Southern live oak | *Quercus virginiana* | broadleaf (evergreen) | `spreading` | 12-20 | yes | native (v0.2.0) |
+| `slash_pine` | 53 | Slash pine | *Pinus elliottii* | conifer | `pine_tall` | 20-30 |  | native (v0.2.0) |
+| `longleaf_pine` | 54 | Longleaf pine | *Pinus palustris* | conifer | `pine_tall` | 24-34 |  | native (v0.2.0) |
+| `bald_cypress` | 55 | Bald cypress | *Taxodium distichum* | conifer (deciduous) | `spruce` | 20-35 |  | native (v0.2.0) |
+| `southern_magnolia` | 56 | Southern magnolia | *Magnolia grandiflora* | broadleaf (evergreen) | `pear` | 15-25 | yes | native (v0.2.0) |
+| `sweetgum` | 57 | Sweetgum | *Liquidambar styraciflua* | broadleaf | `excurrent` | 18-30 |  | native (v0.2.0) |
+| `eastern_cottonwood` | 58 | Eastern cottonwood | *Populus deltoides* | broadleaf | `open` | 25-35 | yes | native (v0.2.0) |
+| `american_holly` | 59 | American holly | *Ilex opaca* | broadleaf (evergreen) | `pear` | 8-15 | yes | native (v0.2.0) |
+
+## What belongs where
+
+* **Here:** trees (and, from v0.4.0, native shrubs), their foliage, flowers, fruit, seeds, nuts and cones, falling
+  leaves and debris, and the tree-specific ground litter under crowns: a `groundLitter(area, date)` output (v0.3.0:
+  leaf-carpet color / density maps plus seed, nut and cone instance lists) shaped for AvioWeave Surfaces'
+  `setLitter({ color, density, map, bounds })`.
+* **[avioweave/surfaces](https://github.com/avioweave/surfaces):** the base ground materials, including the forest
+  floor itself (duff, moss, needle bed, soil), grass and ground rocks. Draw the forest floor there and feed this
+  library's litter into it.
+* **avioweave/plants** (starting): flowers, weeds, ferns and other small wild plants as 3D objects.
+* **avioweave/materials** (starting): a shared shader / material library. The wind, leaf light, canopy and impostor
+  shading here are self-contained modules (`src/shading/`) so they can move there later; this library does not
+  depend on it yet.
 
 ## Tests
 
-* `npm test`: determinism (same seed, same tree; neighbors differ), recognizable species shapes, levels getting
+* `npm test`: location seeds (same coordinates, byte-identical tree; neighbors differ; tile splits don't matter),
+  the species / traits data, determinism (same seed, same tree; neighbors differ), recognizable species shapes, levels getting
   simpler, phenology dates, impostor and simple archetype budgets, fillers and clearings, the species module, the
   README, and **parity with AvioWeave Sim** (`test/parity.test.mjs`, needs a sim checkout next to this one or
   `AVIOWEAVE_SIM=...`; skipped otherwise): skeletons for every species x level x seed, seasons for every species
   every second day, every mesh array, every patched shader, plans, lights and fillers must be identical.
-* `node test/browser-parity.mjs [--gpu]` (Playwright): the sim's `Forest` and this library's `Forest` get the same
+* `node test/browser-parity.mjs [--gpu]` (Playwright): the sim's `Forest` and this library's `Forest` (`look:
+  'classic'`) get the same
   trees, dates and cameras and must fill every instanced mesh identically (matrices, per-instance attributes, holiday
   lights, stats) in procedural and simple mode.
 * `node test/browser-camera.mjs [baseUrl] [--gpu]`: changing the seed, season or level keeps the camera, and the
@@ -187,21 +275,44 @@ Moving AvioWeave Sim onto this library: [docs/SIM-WIRING.md](docs/SIM-WIRING.md)
   species draws pixels at every level and in every season; the gallery, matrix, levels and forest views draw; the
   forest fills its levels and lights; screenshots.
 
+* `node test/perf.mjs [baseUrl]` (GPU): frame time of the demo forest at a ground and an air camera, three wind
+  levels, particles on and off, with the per-tier trees / draws / triangles. `node test/screenshots.mjs` renders the
+  README screenshots.
+
+Measured on an NVIDIA RTX 3080 Ti (shared with other jobs, so ±20 % noise), 1280x720, quality high, the demo
+forest (13,988 trees + 9,569 fillers); frame time with a GPU sync after every frame (not capped by vsync). "Ground"
+is 30 m up at the forest edge, "air" 260 m up.
+
+| Camera | Wind | Particles off | Particles on | Draws | Triangles |
+| --- | --- | --- | --- | --- | --- |
+| ground | calm (Beaufort 0) | 3.4 ms (295 fps) | 3.6 ms (281 fps), 0 particles | 34 | 411k |
+| ground | gale (Beaufort 8, 19 m/s) | 2.7 ms (375 fps) | 3.1 ms (320 fps), 2,914 particles | 36 | 417k |
+| ground | hurricane Cat 3 (53.5 m/s) | 2.9 ms (341 fps) | 3.4 ms (298 fps), 3,000 particles | 36 | 417k |
+| air | calm (Beaufort 0) | 5.2 ms (192 fps) | 2.7 ms (369 fps), 0 particles | 14 | 236k |
+| air | gale (Beaufort 8, 19 m/s) | 2.9 ms (346 fps) | 3.4 ms (297 fps), 0 particles | 14 | 236k |
+| air | hurricane Cat 3 (53.5 m/s) | 3.1 ms (318 fps) | 2.9 ms (341 fps), 0 particles | 14 | 236k |
+
+Per detail tier (calm): ground camera: near 28 trees / 18 draws / 136k triangles, mid 1,077 / 14 / 174k, far
+8,209 / 1 / 49k. Air camera: no near trees and no particles (3D distance), mid 652 / 12 / 122k, far 10,574 / 1 / 63k.
+
 ## Known issues
 
 * **Spring and fall shimmer at a distance.** Since sim v0.2.2, leaf-off trees fade into a stable crown at a
   distance, but leaf-out and leaf drop still thin crowns per pixel: the simple crowns keep a share of pixels by
   screen-space noise, and the impostors' bare-twig test is screen-space noise too, so partly leafed crowns sparkle
   while the camera moves (from roughly the start of bud break to full leaf, and through leaf drop).
-* **Near leaf cards seen from behind are dark.** The near material lights a card's back face with the flipped normal
-  (the sim's look, kept as the default). `outwardLight: true` lights both faces from the crown-outward normal like
-  the impostors; the demo uses it.
-* **One climate.** The phenology dates are for northern Virginia at 200 m; elevation shifts them, latitude does not.
+* **Classic look: near leaf cards seen from behind are dark** (the sim's look). The default natural look fixes it.
+* **One climate.** The phenology dates are for northern Virginia at 200 m; elevation shifts them, latitude does not
+  (v0.3.0 adds zones / latitude). The southern species' dates are placed at that reference until then.
+* **Wind**: no trunk snapping, uprooting or lasting damage; stripped leaves stay stripped until `resetStrip()`;
+  particles land at their tree's base height (no terrain query); shadow maps (if you use them) don't move with the
+  wind.
+* **Natural look costs** a few more shader instructions per pixel and a second impostor atlas (one more 2048 px wide
+  RGBA target whose height grows with the species count).
 * **Impostors** bake 8 horizontal directions plus a flat top card (no octahedral views), and one atlas holds 42
   species (`TreeAtlas` throws when full).
 * **Main thread.** `generateTree`, `treeState` and `makePatch` are pure and worker-friendly; geometry building, the
   impostor bake and the `Forest` rebuild (tens of ms, a few hundred on the first bake) run on the main thread.
-* No wind animation.
 * Tested with three.js r187 only (the shaders patch `MeshLambertMaterial` chunks by name).
 
 ## Credits and licenses
@@ -210,6 +321,10 @@ Moving AvioWeave Sim onto this library: [docs/SIM-WIRING.md](docs/SIM-WIRING.md)
   `web/js/trees/` (origin: sim v0.2.3, commit 569cb99).
 * Textures: none shipped. The leaf, needle, bark, twig and blossom atlas, the bare-branch cards, the impostor atlas
   and the light glow are all drawn in code at run time.
+* Wind presets: NWS Beaufort scale and NHC Saffir-Simpson hurricane wind scale; leaf translucency after
+  Barré-Brisebois and Bouchard (GDC 2011); hardiness zone bands from the USDA Plant Hardiness Zone Map; added species'
+  flowering and fruiting from *Silvics of North America* and the USFS Fire Effects Information System. Details and
+  which numbers are estimates: [docs/SOURCES.md](docs/SOURCES.md).
 * Species data (`src/species.json`): bud-break and flowering dates checked against the
   [USA National Phenology Network](https://www.usanpn.org/) individual phenometrics 2012-2025 (data by USA-NPN and
   its observers, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)); crown forms, flowering seasons and

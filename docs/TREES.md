@@ -6,15 +6,19 @@ and draws whole forests cheaply with instanced levels of detail and baked impost
 [AvioWeave Sim](https://github.com/avioweave/sim) and extracted from it unchanged (see "Parity with the sim"). Code:
 `src/*.js`; every texture is drawn in code at start-up, so the library downloads nothing.
 
-## Species (33)
+## Species (43)
 
 Native forest trees: white oak, chestnut oak, northern red oak, scarlet oak, black oak, red maple, sugar maple,
 tulip poplar, mockernut / pignut / shagbark hickory, black walnut, American sycamore, black locust, black cherry,
 sassafras, American beech, white ash, blackgum, sweet birch, eastern white pine, Virginia pine, pitch pine, eastern
 hemlock, eastern red cedar. Understory: flowering dogwood, eastern redbud. River banks: sycamore, silver maple,
 boxelder. **Planted** (flagged `planted`: yards and streets): Callery (Bradford) pear, crape myrtle, Norway spruce,
-Leyland cypress. The full table, with keys, ids, heights, colors and dates, is `src/species.json`
-(`src/species.js` is the same data as a plain ES module).
+Leyland cypress. **Added in v0.2.0** (`src/species-added.json`, not in AvioWeave Sim): cabbage palmetto (sabal palm),
+saw palmetto, southern live oak, slash pine, longleaf pine, bald cypress (a deciduous conifer), southern magnolia,
+sweetgum, eastern cottonwood and American holly, so southern and coastal scenes (and hurricane demos) make sense.
+The original 33 are `src/species.json`, byte-identical to the sim's table (`CLASSIC_SPECIES_TABLE`); per-species
+hardiness zones, wind response and leaf optics are `src/traits.json`; `src/species.js` is all of it as a plain ES
+module (`npm run species`). Sources: [SOURCES.md](SOURCES.md).
 
 Each species has a crown **form** (`FORMS` in `src/generator.js`). The crown radius is a fixed share of the height,
 so a placement build can size crowns without running the generator:
@@ -35,6 +39,10 @@ so a placement build can size crowns without running the generator:
 | `pine_scrub` | 0.26 | crooked, scraggly: Virginia and pitch pine |
 | `spruce` | 0.2 | dense drooping cone: hemlock (nodding leader), Norway spruce |
 | `columnar` | 0.14 | narrow column: red cedar, Leyland cypress |
+| `spreading` | 0.62 | very wide, low crown on a short trunk: southern live oak (v0.2.0) |
+| `pine_tall` | 0.21 | tall clean trunk, crown of long-needle tufts in the top third: slash and longleaf pine (v0.2.0) |
+| `palm` | 0.28 | bare trunk, rosette of fan fronds: cabbage palmetto (v0.2.0) |
+| `palmetto` | 0.75 | several short creeping stems with fan fronds near the ground: saw palmetto (v0.2.0) |
 
 ## Procedural trees (`generator.js`, `render.js`)
 
@@ -97,6 +105,80 @@ What `Forest` does (`detail: 'high'`; `TREE_DETAIL` has low / medium / high):
   winter, both (the crown thinned by a dither) while leaves come and go. Bare cards use alpha to coverage when the
   canvas has MSAA, else a texture-space hashed alpha test, so far bare trees fade into a stable gray-brown haze
   instead of hopping specks.
+
+## The natural look (`shading/leaf-light.js`, `shading/canopy.js`; v0.2.0, the default)
+
+`look: 'natural'` (Forest, TreeKit) replaces the sim's Lambert leaf lighting; `look: 'classic'` reproduces v0.1.0 and
+AvioWeave Sim exactly (the parity tests run in it).
+
+* **No black back faces**: both faces of a leaf card are lit from the crown-outward normal.
+* **Crown self-shadowing**: the crown is an ellipsoid fitted to the leaf cards; light reaching a point is attenuated
+  by `exp(-kappa x leaf cover x path length)` along the path to the crown surface toward the light. Sunny outer
+  leaves are bright, the inner and far side dark; a bare winter crown lets the light through.
+* **Light through leaves**: a forward-scattering lobe around the direction opposite the light (Barré-Brisebois and
+  Bouchard's fast translucency, GDC 2011), tinted yellow-green and scaled by the species' leaf thinness and the same
+  self-shadowing: crowns against the sun glow at their edges, thick evergreen leaves (magnolia, holly) glow less.
+  Sky light comes through leaves seen from below.
+* **Sky visibility**: every card and bark vertex carries a sky visibility computed from the tree's own leaf density
+  (cards splatted into a 20³ grid, 7 rays toward the sky), which darkens the inner canopy's sky light.
+* **Waxy sheen**: a small specular highlight for glossy species (`sheen` in traits.json).
+* **Impostors match**: the bake writes a second atlas (`TreeAtlas.aux`) with the surface normal, sky visibility and
+  depth of each pixel, so mid crowns and far billboards get the same lighting; the natural atlas grows with the
+  species count (no 42-species limit).
+* The forest's near / mid / far, single trees and the wind all use the same shared GLSL modules, written without
+  scene globals so they can move to a shared materials library later.
+
+## Wind (`shading/wind.js`; v0.2.0)
+
+One `Wind` ({ speed m/s, direction the wind blows from in degrees, gustiness, turbulence }) drives every tree material,
+the impostors, the simple archetypes and the particles through shared uniforms; `wind.update(dt)` advances it (a
+Forest that made its own wind advances it in `frame()`). Presets: `WIND_PRESETS`, Beaufort 0-12 and hurricane
+categories 1-5 (speeds from the NWS and NHC tables, [SOURCES.md](SOURCES.md)).
+
+* **Gust fronts**: value noise advected downwind with the mean wind and stretched along it; every level reads the
+  same field at the tree's position, so a gust visibly rolls across the forest and near trees and impostors move
+  together.
+* **Trunk**: a lean that grows with the square of the local speed and saturates (crowns streamline), plus sway at
+  the tree's natural frequency (lower for taller, more compliant trees); `flex` per species (palms bend most).
+* **Branches** sway with distance from the trunk axis; **leaves** flutter about their pivot (`flutter`: cottonwood's
+  flat leaf stalks flutter most). Both fade out with camera distance (`wind.layers`, set by the detail tiers).
+* **Storms**: above ~21 m/s (Beaufort 9) leaves are stripped (`wind.strip`, accumulates while the storm lasts,
+  `resetStrip()`), and from ~17 m/s twigs and small branches fly as debris particles. Trunks snapping and uprooting
+  are out of scope.
+
+## Falling particles (`particles.js`; v0.2.0)
+
+`FallingParticles` draws leaves, petals, samaras, nuts, cones, seed fluff and storm debris as instanced quads whose
+whole flight is computed in the vertex shader from a seed and the clock: no per-frame CPU work. Emitters are crowns
+near the camera (`forest.particleEmitters(camera)`), each kind spread over them in proportion to its rate (leaves:
+the seasonal leaf drop per day plus storm stripping); light things sink at a terminal speed while drifting with the
+gusting wind, nuts and cones drop and bounce, everything rests on the ground for a few seconds and fades. Fixed caps
+per kind; only emitters within the particle radius (3D distance) are used, so it costs the same over a county and
+nothing from the air.
+
+## Detail tiers (`detail.js`; v0.2.0)
+
+One knob, `quality` (`'low' | 'medium' | 'high' | 'ultra'`, `QUALITY`), sets every distance: the near / mid / far
+edges (`TREE_DETAIL`), the far radius, the particle radius and count, the wind layer fade distances and (v0.3.0) the
+fruit and litter radii. Tiers by true 3D distance in the natural look, so an airplane 1000 m up draws only
+impostors:
+
+| Tier | To (high) | Drawn | Features |
+| --- | --- | --- | --- |
+| ground | 15 m | the near mesh up close | falling particles; fruit on twigs, ground litter (v0.3.0) |
+| near | 90 m (at most 170 trees) | branches + leaf cards | translucency, trunk + branch + flutter wind |
+| mid | 300 m | crown clusters | baked translucency, trunk + branch wind |
+| far | 1.8 km | billboards, one draw | baked translucency, trunk wind |
+| aerial | beyond | nothing | (the ground texture carries the canopy) |
+
+`forest.stats.tiers` counts trees, draw calls and triangles per tier.
+
+## Location seeds (`geoseed.js`; v0.2.0)
+
+`seedFromLocation({ lat, lon } | { x, y } | { cellId, x, y }, species?, salt?)` hashes coordinates quantized to
+1e-7 degree or 1 cm into a 32-bit seed. A Forest tree's id defaults to exactly this (the same hash v0.1.0 used), so a
+tree keeps its variant, rotation, crown aspect, colors, phenology offset and wind phase across visits, tile reloads
+and load order; `TreeKit.tree({ location })` gives a single tree its own geometry from it.
 
 ## Seasons (`phenology.js`, `species.json`)
 
@@ -164,4 +246,5 @@ The modules were copied from AvioWeave Sim v0.2.3 (`web/js/trees/`) with their g
 names, and `forest.js`, where the sim's tile layer, terrain and URL settings became patches, a `ground` callback and
 setters. `test/parity.test.mjs` checks skeletons, seasons, meshes, shaders, plans, lights and fillers against a sim
 checkout; `test/browser-parity.mjs` checks that both forests fill every instanced mesh identically for the same
-trees, date and camera. The one opt-in addition, `outwardLight`, is off by default.
+trees, date and camera. That holds in `look: 'classic'` (and the classic species table), which is the library's
+v0.1.0 output exactly; the default `look: 'natural'` and the added species and forms are new behavior on top.

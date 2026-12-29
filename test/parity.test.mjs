@@ -43,7 +43,8 @@ test('species table is byte-identical', { skip }, () => {
 
 test('generateTree: same skeleton for every species x level x seed', { skip }, async () => {
   const [S, L] = await pair('generator.js');
-  assert.deepEqual(L.FORMS, S.FORMS);
+  // the library adds forms (palm, ...) after the sim's; every sim form must be unchanged
+  for (const k of Object.keys(S.FORMS)) assert.deepEqual(L.FORMS[k], S.FORMS[k], k);
   let n = 0;
   for (const sp of doc.species) for (let lod = 0; lod < 3; lod++) for (const seed of [...SEEDS, L.hash32(sp.id, lod, 0, 2027), L.hash32(sp.id, lod, 1, 2027)]) {
     assert.deepEqual(L.generateTree(sp, seed, lod), S.generateTree(sp, seed, lod), `${sp.key} lod ${lod} seed ${seed}`);
