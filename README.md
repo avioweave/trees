@@ -9,8 +9,11 @@ included), each with real branches and leaf cards, each going through its own ye
 summer leaf, fall color, leaf drop, bare winter twigs, snow), at three levels of detail plus baked impostors, and an
 instanced forest renderer that draws tens of thousands of trees in a few dozen draw calls. Sunlight comes through
 the leaves (back-lit crowns glow, inner canopy stays dark), and the wind moves everything from a calm day to a
-Category 5 hurricane, with leaves and debris torn off in storms. Holiday lights on yard conifers too. Every texture is
-drawn in code: the library downloads nothing.
+Category 5 hurricane, with leaves and debris torn off in storms. Each species has its reproductive year from
+*Silvics of North America*: blossoms, then acorns, nuts, samaras, cones, berries or seed balls growing on the twigs,
+ripening, falling (samaras spin, nuts drop and bounce), lying under the crown on a leaf-litter carpet that browns and
+decays, and masting years. Dates shift with USDA zone, latitude, elevation or temperature. Holiday lights on yard
+conifers too. Every texture is drawn in code: the library downloads nothing.
 
 AvioWeave Trees. Part of the AvioWeave family of browser-based flight simulator projects. AvioWeave is a collection
 of open-source libraries that connects physical flight simulator hardware to web browsers, enabling cross-platform
@@ -22,8 +25,9 @@ All AvioWeave libraries: https://github.com/avioweave (site: https://avioweave.g
 
 **Live demo:** https://avioweave.github.io/trees/ (any browser with WebGL 2): every species in every season, the
 levels of detail side by side, light presets (noon, against the sun, overcast, sunset), wind presets from Beaufort 0
-to hurricane Category 5, and a Virginia or Florida-coast forest to fly over by day or by night. The "classic" look
-shows v0.1.0 for comparison.
+to hurricane Category 5, a date slider with a play button, a hardiness-zone selector, a species' reproductive year
+close up on a branch or on the ground with its timeline chart, and a Virginia or Florida-coast forest to fly over or
+walk through by day or by night. The "classic" look shows v0.1.0 for comparison.
 
 Plain JavaScript modules, no build step. [three.js](https://threejs.org/) is the only thing it needs (a peer
 dependency: you bring your own copy; tested with r187). Same species + seed + date = the same tree, every time.
@@ -41,6 +45,16 @@ A red oak against the sun, at noon, overcast and at sunset: classic (top) and na
 ![A Florida coastal forest and a cabbage palmetto in a Category 3 hurricane; the palm is shown calm and bent over by the wind](docs/screenshots/hurricane.jpg)
 
 Florida coast in a Category 3 hurricane (53.5 m/s): leaves stripped, debris flying, the sabal palm calm and in the storm.
+
+![Four panels: a flowering dogwood with its year chart, an acorn on a white oak branch, acorns in the oak's leaf litter, black walnuts on the ground](docs/screenshots/reproduction.jpg)
+
+The reproductive year (v0.3.0): dogwood in flower with its timeline (blossoms, fruit on the tree, on the ground, leaf
+litter), a ripening white oak acorn in September, the acorn drop on the oak's leaf litter in late October of a mast
+year, black walnuts under their tree in November.
+
+![Walking through the forest in late October: leaf-litter carpets under the crowns, leaves falling](docs/screenshots/forest-floor-fall.jpg)
+
+Late October at walking height: each crown's leaf carpet, fallen fruit and falling leaves.
 
 | | |
 | --- | --- |
@@ -171,6 +185,31 @@ instance matrix. A `Forest` takes local meters as `e` (east = +x) and `n` (north
 * **`addFillers(patch, clear)`**, **`inClearing(clear, e, n)`**, **`clearingBox(shape)`**: clearings are circles
   `{ e, n, r }` or rectangles `{ e, n, f: [fe, fn], hl, hw }`.
 
+### Reproduction, climate, fruit and ground litter (v0.3.0)
+
+* **`reproState(species, dayOfYear, { year, shift, u, elevM })`**: `{ stage, flower, flowerColor, petalRate, fruit,
+  size, color, groundColor, dropRate, ground, crop, type, shape, particle, ... }`. Stages: `REPRO_STAGES` (dormant,
+  bud, flowering, fruit set, growing, ripe, dropping, on tree, on ground). `fruit` / `ground` are shares of a full
+  crop; `crop` is the year's crop (masting).
+* **`reproTimeline(species, opts)`**: 365 daily rows for charts. **`mastCrop(species, year, u)`**: the crop of a year
+  (seeded: all trees of a species mast together). **`leafLitter(species, dayOfYear, opts)`**: `{ density, fresh }`
+  of one crown's leaf carpet. **`reproduction(species)`**, **`REPRODUCTION`**: the data (`src/reproduction.json`).
+* **`climateShift({ zone | lat, elev, tempAnomaly, springDays, fallDays })`**: `{ spring, fall }` days to move events
+  (positive = later); **`referenceDay(doy, shift)`**: the reference-calendar day showing the same stage.
+  `Forest({ climate: { zone: '9a' } })` / `forest.setClimate()` shifts every tree's phenology and reproduction
+  (natural look; classic keeps the reference calendar).
+* **`forest.groundLitter(area?, date?, { cell, objects, maxObjects })`**: tree litter over an area: `{ bounds: [x0, z0,
+  x1, z1], width, height, data` (Uint8Array RGBA: litter color, density), `color, density, objects: [{ species, type,
+  shape, x, y, z, rot, tilt, scale, color }] }`. **`groundLitterTexture(result)`** makes a texture of it; feed AvioWeave
+  Surfaces with `material.setLitter({ map: groundLitterTexture(g), bounds: g.bounds })`.
+* `Forest` options `fruit`, `litter` (default on in the natural look), `year`; `setFruit`, `setLitter`, `setYear`;
+  `stats.fruit`, `stats.litterObjects`, `stats.litterDiscs`. Radii come from `quality` (`QUALITY[q].fruit`, `.litter`,
+  `.carpet`): high = fruit within 40 m, fallen objects within 40 m (thinning with distance), leaf carpets within 120 m.
+* **`FruitLayer`**, **`LitterLayer`**, **`litterScatter(record, wind)`**, **`fruitGeometry(shape, low)`**: the same
+  layers for your own trees (see `src/fruit.js` for the record shape).
+* `forest.particleEmitters()` now also emits petals, samaras, nuts, cones and seed fluff by date (and knocked off by
+  storms), each in its own color.
+
 ### Building blocks
 
 * **`generateTree(species, seed, lod)`** → `{ segs, cards }` skeleton (pure, no three.js: node and workers).
@@ -246,9 +285,10 @@ Moving AvioWeave Sim onto this library: [docs/SIM-WIRING.md](docs/SIM-WIRING.md)
 ## What belongs where
 
 * **Here:** trees (and, from v0.4.0, native shrubs), their foliage, flowers, fruit, seeds, nuts and cones, falling
-  leaves and debris, and the tree-specific ground litter under crowns: a `groundLitter(area, date)` output (v0.3.0:
-  leaf-carpet color / density maps plus seed, nut and cone instance lists) shaped for AvioWeave Surfaces'
-  `setLitter({ color, density, map, bounds })`.
+  leaves and debris, and the tree-specific ground litter under crowns: `forest.groundLitter(area, date)` (leaf-carpet
+  color / density map plus seed, nut and cone instance lists), shaped for AvioWeave Surfaces'
+  `setLitter({ color, density, map, bounds })` (`map: groundLitterTexture(g)`, `bounds: g.bounds`, `color: g.color`,
+  `density: g.density`).
 * **[avioweave/surfaces](https://github.com/avioweave/surfaces):** the base ground materials, including the forest
   floor itself (duff, moss, needle bed, soil), grass and ground rocks. Draw the forest floor there and feed this
   library's litter into it.
@@ -275,25 +315,46 @@ Moving AvioWeave Sim onto this library: [docs/SIM-WIRING.md](docs/SIM-WIRING.md)
   species draws pixels at every level and in every season; the gallery, matrix, levels and forest views draw; the
   forest fills its levels and lights; screenshots.
 
-* `node test/perf.mjs [baseUrl]` (GPU): frame time of the demo forest at a ground and an air camera, three wind
-  levels, particles on and off, with the per-tier trees / draws / triangles. `node test/screenshots.mjs` renders the
+* `npm test` also checks the reproduction data: every species has it with sources, stage windows are ordered, the
+  zone shift is monotonic (dogwood blooms earlier in 9a than 7a than 5a), masting is deterministic, litter builds up
+  and decays, fallen-object scatter is deterministic with walnuts near the trunk and samaras downwind.
+* `browser-demo.mjs` also renders every reproductive stage of five species close up and on the ground, and checks
+  `groundLitter()`.
+* `node test/perf.mjs [baseUrl] [--season=fall]` (GPU): frame time of the demo forest at a ground, an air and a
+  walking camera, three wind levels, particles on and off (and fruit / litter off), with the per-tier counts. `node test/screenshots.mjs` renders the
   README screenshots.
 
-Measured on an NVIDIA RTX 3080 Ti (shared with other jobs, so ±20 % noise), 1280x720, quality high, the demo
-forest (13,988 trees + 9,569 fillers); frame time with a GPU sync after every frame (not capped by vsync). "Ground"
-is 30 m up at the forest edge, "air" 260 m up.
+Measured on an NVIDIA RTX 3080 Ti (shared with other jobs: frame times vary by ±30 % run to run, the best of two
+runs is shown; draws and triangles are exact), 1280x720, quality high, the demo forest (13,988 trees + 9,569
+fillers) on Oct 22, 2027 (an oak mast year: acorns everywhere), GPU sync after every frame (not capped by vsync).
+"Ground" is 32 m up at the forest edge, "air" 260 m up, "walk" 1.7 m up inside the forest.
 
-| Camera | Wind | Particles off | Particles on | Draws | Triangles |
-| --- | --- | --- | --- | --- | --- |
-| ground | calm (Beaufort 0) | 3.4 ms (295 fps) | 3.6 ms (281 fps), 0 particles | 34 | 411k |
-| ground | gale (Beaufort 8, 19 m/s) | 2.7 ms (375 fps) | 3.1 ms (320 fps), 2,914 particles | 36 | 417k |
-| ground | hurricane Cat 3 (53.5 m/s) | 2.9 ms (341 fps) | 3.4 ms (298 fps), 3,000 particles | 36 | 417k |
-| air | calm (Beaufort 0) | 5.2 ms (192 fps) | 2.7 ms (369 fps), 0 particles | 14 | 236k |
-| air | gale (Beaufort 8, 19 m/s) | 2.9 ms (346 fps) | 3.4 ms (297 fps), 0 particles | 14 | 236k |
-| air | hurricane Cat 3 (53.5 m/s) | 3.1 ms (318 fps) | 2.9 ms (341 fps), 0 particles | 14 | 236k |
+| Camera | Wind | Particles | Frame time | Draws | Triangles | Fruit / fallen objects / litter discs | Falling particles |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| ground | calm | off | 2.9 ms (349 fps) | 45 | 507k | 1,644 / 1,321 / 29 | 0 |
+| ground | calm | on | 3.0 ms (331 fps) | 50 | 516k | 1,644 / 1,321 / 29 | 3,927 |
+| ground | gale (Bft 8) | off | 3.0 ms (334 fps) | 45 | 507k | 1,644 / 1,321 / 29 | 0 |
+| ground | gale (Bft 8) | on | 3.1 ms (321 fps) | 51 | 518k | 1,644 / 1,321 / 29 | 4,539 |
+| ground | hurricane Cat 3 | off | 2.9 ms (350 fps) | 45 | 507k | 1,644 / 1,321 / 29 | 0 |
+| ground | hurricane Cat 3 | on | 3.2 ms (317 fps) | 51 | 518k | 1,644 / 1,321 / 29 | 4,789 |
+| air | calm | off | 2.6 ms (380 fps) | 14 | 236k | 0 / 0 / 0 | 0 |
+| air | calm | on | 2.6 ms (379 fps) | 14 | 236k | 0 / 0 / 0 | 0 |
+| air | gale (Bft 8) | off | 2.9 ms (340 fps) | 14 | 236k | 0 / 0 / 0 | 0 |
+| air | gale (Bft 8) | on | 2.2 ms (459 fps) | 14 | 236k | 0 / 0 / 0 | 0 |
+| air | hurricane Cat 3 | off | 2.5 ms (407 fps) | 14 | 236k | 0 / 0 / 0 | 0 |
+| air | hurricane Cat 3 | on | 2.7 ms (376 fps) | 14 | 236k | 0 / 0 / 0 | 0 |
+| walk | calm | off | 3.2 ms (315 fps) | 72 | 963k | 3,634 / 7,490 / 145 | 0 |
+| walk | calm | on | 3.5 ms (288 fps) | 77 | 973k | 3,634 / 7,490 / 145 | 4,010 |
+| walk | calm | off, fruit + litter off too | 2.9 ms (339 fps) | 64 | 706k | 0 / 0 / 0 | 0 |
+| walk | gale (Bft 8) | off | 3.7 ms (272 fps) | 72 | 963k | 3,634 / 7,490 / 145 | 0 |
+| walk | gale (Bft 8) | on | 3.2 ms (310 fps) | 78 | 974k | 3,634 / 7,490 / 145 | 4,610 |
+| walk | hurricane Cat 3 | off | 3.6 ms (279 fps) | 72 | 963k | 3,634 / 7,490 / 145 | 0 |
+| walk | hurricane Cat 3 | on | 3.5 ms (284 fps) | 78 | 974k | 3,634 / 7,490 / 145 | 4,902 |
 
-Per detail tier (calm): ground camera: near 28 trees / 18 draws / 136k triangles, mid 1,077 / 14 / 174k, far
-8,209 / 1 / 49k. Air camera: no near trees and no particles (3D distance), mid 652 / 12 / 122k, far 10,574 / 1 / 63k.
+Per detail tier, ground camera: near 28 trees / 18 draws / 136k triangles, mid 1,077 / 14 / 174k, far 8,209 / 1 /
+49k. Air: no near trees, no fruit, no litter objects, no particles (3D distance), mid 652 / 12 / 122k, far 10,574 / 1
+/ 63k. Walking: 98 near trees / 45 draws / 321k, mid 1,609 / 12 / 302k, far 3,774 / 1 / 23k; fruit, fallen objects and
+litter discs add 8 draws and ~260k triangles there.
 
 ## Known issues
 
@@ -302,8 +363,14 @@ Per detail tier (calm): ground camera: near 28 trees / 18 draws / 136k triangles
   screen-space noise, and the impostors' bare-twig test is screen-space noise too, so partly leafed crowns sparkle
   while the camera moves (from roughly the start of bud break to full leaf, and through leaf drop).
 * **Classic look: near leaf cards seen from behind are dark** (the sim's look). The default natural look fixes it.
-* **One climate.** The phenology dates are for northern Virginia at 200 m; elevation shifts them, latitude does not
-  (v0.3.0 adds zones / latitude). The southern species' dates are placed at that reference until then.
+* **Climate is a shift, not a model.** Zones and latitude move the reference calendar by fixed days per degree
+  (docs/SOURCES.md); there are no chilling requirements, frost kills or drought years, and a zone is only a stand-in
+  for season length. Reproduction days are placed inside Silvics' range-wide months (estimates, listed per species).
+* **Fruit is true to size** (1-5 cm acorns, berries and nuts), so it shows within a few meters; from farther away the
+  blossoms and fall colors carry the season (the existing flower cards and impostor tint). Fallen objects lie at the
+  tree's base height (no terrain query), and fruit on the twigs bends with the trunk but not with branch sway.
+* **Leaf carpet** is one dithered disc per crown at the tree's base height: on slopes it can float or sink; its
+  leaves are blocky below about a meter. On real terrain, use `groundLitter()` in the ground material instead.
 * **Wind**: no trunk snapping, uprooting or lasting damage; stripped leaves stay stripped until `resetStrip()`;
   particles land at their tree's base height (no terrain query); shadow maps (if you use them) don't move with the
   wind.
@@ -321,6 +388,10 @@ Per detail tier (calm): ground camera: near 28 trees / 18 draws / 136k triangles
   `web/js/trees/` (origin: sim v0.2.3, commit 569cb99).
 * Textures: none shipped. The leaf, needle, bark, twig and blossom atlas, the bare-branch cards, the impostor atlas
   and the light glow are all drawn in code at run time.
+* Reproduction: *Silvics of North America* (USDA Agriculture Handbook 654) for 38 species, the *Woody Plant Seed
+  Manual* (Agriculture Handbook 727) and USFS FEIS for three more; climate rates from Richardson et al. (2019,
+  PhenoCam test of Hopkins' law, CC BY) and the USDA Plant Hardiness Zone Map. Per-species table, and which numbers
+  are estimates: [docs/SOURCES.md](docs/SOURCES.md#reproduction-srcreproductionjson-v030).
 * Wind presets: NWS Beaufort scale and NHC Saffir-Simpson hurricane wind scale; leaf translucency after
   Barré-Brisebois and Bouchard (GDC 2011); hardiness zone bands from the USDA Plant Hardiness Zone Map; added species'
   flowering and fruiting from *Silvics of North America* and the USFS Fire Effects Information System. Details and

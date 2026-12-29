@@ -8,7 +8,10 @@ a later step; this page is the plan. The library was checked against sim v0.2.3:
 switch the sim over with no visible change, construct the `Forest` with `look: 'classic'` (that is what the parity
 tests run); then move to `look: 'natural'` and a shared `Wind` (`forest.wind`, driven from the sim's weather) as a
 separate, visible step. The natural look also needs `forest.particleEmitters()` → `FallingParticles` if the sim wants
-falling leaves and storm debris, and `quality` (detail tiers) in place of `detail`.
+falling leaves and storm debris, and `quality` (detail tiers) in place of `detail`. Since v0.3.0 the natural look
+also draws fruit and leaf litter near the camera; give it the sim's climate (`climate: { lat, elev }` of the scenery
+center, or `{ tempAnomaly }` from its weather) and feed `forest.groundLitter()` to the terrain / Surfaces material
+for the litter seen from the air.
 
 ## 1. Vendor or install the library
 

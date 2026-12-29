@@ -1,0 +1,1707 @@
+{
+ "about": "Reproductive cycle per species: flowers, fruit / seed / nut / cone development, drop, persistence on tree and on the ground, masting. Day-of-year windows are for the reference climate (northern Virginia, USDA zone 7a, 38.9 N, 200 m); values above 365 fall in the next year, negative set days mean the crop started the previous year (2-year acorns and pine cones). Sources: docs/SOURCES.md.",
+ "reference": {
+  "zone": "7a",
+  "lat": 38.9,
+  "elev_m": 200
+ },
+ "types": {
+  "acorn": {
+   "particle": "nut",
+   "groundDays": 120,
+   "shape": "acorn"
+  },
+  "hickory": {
+   "particle": "nut",
+   "groundDays": 180,
+   "shape": "nut"
+  },
+  "walnut": {
+   "particle": "nut",
+   "groundDays": 365,
+   "shape": "nut"
+  },
+  "beechnut": {
+   "particle": "nut",
+   "groundDays": 90,
+   "shape": "nut"
+  },
+  "samara": {
+   "particle": "samara",
+   "groundDays": 60,
+   "shape": "samara"
+  },
+  "aggregate": {
+   "particle": "samara",
+   "groundDays": 90,
+   "shape": "samara"
+  },
+  "cone": {
+   "particle": "cone",
+   "groundDays": 730,
+   "shape": "cone"
+  },
+  "strobile": {
+   "particle": "seedfluff",
+   "groundDays": 60,
+   "shape": "cone"
+  },
+  "berry": {
+   "particle": "nut",
+   "groundDays": 30,
+   "shape": "berry"
+  },
+  "drupe": {
+   "particle": "nut",
+   "groundDays": 45,
+   "shape": "berry"
+  },
+  "pome": {
+   "particle": "nut",
+   "groundDays": 60,
+   "shape": "berry"
+  },
+  "ball": {
+   "particle": "nut",
+   "groundDays": 120,
+   "shape": "ball"
+  },
+  "gumball": {
+   "particle": "nut",
+   "groundDays": 540,
+   "shape": "ball"
+  },
+  "pod": {
+   "particle": "leaf",
+   "groundDays": 180,
+   "shape": "pod"
+  },
+  "capsule": {
+   "particle": "seedfluff",
+   "groundDays": 30,
+   "shape": "berry"
+  },
+  "follicle": {
+   "particle": "nut",
+   "groundDays": 90,
+   "shape": "cone"
+  }
+ },
+ "litterDecayPerYear": {
+  "about": "leaf-litter mass loss per year (k, estimate; oaks and beech decay slowly, conifer needles slowest)",
+  "oak": 0.5,
+  "beech": 0.5,
+  "hickory": 0.8,
+  "conifer": 0.35,
+  "default": 1.1
+ },
+ "species": {
+  "white_oak": {
+   "flower": {
+    "kind": "catkin",
+    "color": "#c9c46a",
+    "start": 105,
+    "end": 125
+   },
+   "fruit": {
+    "type": "acorn",
+    "size": 0.022,
+    "color": [
+     "#7f8f3a",
+     "#a0763e"
+    ],
+    "set": 125,
+    "ripe": 245,
+    "drop": [
+     268,
+     295
+    ],
+    "persist": 0,
+    "persistEnd": 0,
+    "years": 1,
+    "mast": [
+     4,
+     10
+    ],
+    "disperse": "gravity"
+   },
+   "sources": [
+    "silvics:white-oak"
+   ],
+   "estimated": [
+    "days placed for N. Virginia inside the range-wide months (estimate)"
+   ],
+   "note": "acorn mature ~120 d after pollination, drops ~25 d later within a month"
+  },
+  "chestnut_oak": {
+   "flower": {
+    "kind": "catkin",
+    "color": "#c9c46a",
+    "start": 103,
+    "end": 122
+   },
+   "fruit": {
+    "type": "acorn",
+    "size": 0.028,
+    "color": [
+     "#7f8f3a",
+     "#7a5430"
+    ],
+    "set": 122,
+    "ripe": 235,
+    "drop": [
+     248,
+     278
+    ],
+    "persist": 0,
+    "persistEnd": 0,
+    "years": 1,
+    "mast": [
+     4,
+     5
+    ],
+    "disperse": "gravity"
+   },
+   "sources": [
+    "silvics:chestnut-oak"
+   ],
+   "estimated": [
+    "days placed for N. Virginia inside the range-wide months (estimate)"
+   ],
+   "note": "drops early Sep to early Oct, 2-5 weeks before other upland oaks"
+  },
+  "red_oak": {
+   "flower": {
+    "kind": "catkin",
+    "color": "#c2b85e",
+    "start": 105,
+    "end": 125
+   },
+   "fruit": {
+    "type": "acorn",
+    "size": 0.022,
+    "color": [
+     "#7f8f3a",
+     "#7a5634"
+    ],
+    "set": -245,
+    "ripe": 255,
+    "drop": [
+     262,
+     300
+    ],
+    "persist": 0,
+    "persistEnd": 0,
+    "years": 2,
+    "mast": [
+     2,
+     5
+    ],
+    "disperse": "gravity"
+   },
+   "sources": [
+    "silvics:northern-red-oak"
+   ],
+   "estimated": [
+    "days placed for N. Virginia inside the range-wide months (estimate)"
+   ],
+   "note": "matures in 2 years; ripe late Aug to late Oct"
+  },
+  "scarlet_oak": {
+   "flower": {
+    "kind": "catkin",
+    "color": "#c2b85e",
+    "start": 105,
+    "end": 125
+   },
+   "fruit": {
+    "type": "acorn",
+    "size": 0.018,
+    "color": [
+     "#7f8f3a",
+     "#6e4a2c"
+    ],
+    "set": -245,
+    "ripe": 262,
+    "drop": [
+     268,
+     305
+    ],
+    "persist": 0,
+    "persistEnd": 0,
+    "years": 2,
+    "mast": [
+     3,
+     5
+    ],
+    "disperse": "gravity"
+   },
+   "sources": [
+    "silvics:scarlet-oak"
+   ],
+   "estimated": [
+    "days placed for N. Virginia inside the range-wide months (estimate)",
+    "ripening/drop days (estimate; Silvics gives only \"two growing seasons\")"
+   ],
+   "note": "two growing seasons"
+  },
+  "black_oak": {
+   "flower": {
+    "kind": "catkin",
+    "color": "#c2b85e",
+    "start": 105,
+    "end": 125
+   },
+   "fruit": {
+    "type": "acorn",
+    "size": 0.017,
+    "color": [
+     "#7f8f3a",
+     "#7a5634"
+    ],
+    "set": -245,
+    "ripe": 252,
+    "drop": [
+     260,
+     300
+    ],
+    "persist": 0,
+    "persistEnd": 0,
+    "years": 2,
+    "mast": [
+     2,
+     3
+    ],
+    "disperse": "gravity"
+   },
+   "sources": [
+    "silvics:black-oak"
+   ],
+   "estimated": [
+    "days placed for N. Virginia inside the range-wide months (estimate)"
+   ],
+   "note": "matures in 2 years; ripe late Aug to late Oct"
+  },
+  "red_maple": {
+   "flower": {
+    "kind": "showy",
+    "color": "#b8323a",
+    "start": 62,
+    "end": 85
+   },
+   "fruit": {
+    "type": "samara",
+    "size": 0.022,
+    "color": [
+     "#c8504a",
+     "#8a5a3a"
+    ],
+    "set": 80,
+    "ripe": 112,
+    "drop": [
+     115,
+     135
+    ],
+    "persist": 0,
+    "persistEnd": 0,
+    "years": 1,
+    "mast": [
+     1,
+     2
+    ],
+    "disperse": "wind"
+   },
+   "sources": [
+    "silvics:red-maple"
+   ],
+   "estimated": [
+    "days placed for N. Virginia inside the range-wide months (estimate)"
+   ],
+   "note": "flowers weeks before bud break; samaras ripen Apr-Jun, disperse in 1-2 weeks"
+  },
+  "sugar_maple": {
+   "flower": {
+    "kind": "inconspicuous",
+    "color": "#d8d070",
+    "start": 95,
+    "end": 112
+   },
+   "fruit": {
+    "type": "samara",
+    "size": 0.035,
+    "color": [
+     "#a8b85a",
+     "#b89a5a"
+    ],
+    "set": 112,
+    "ripe": 258,
+    "drop": [
+     275,
+     318
+    ],
+    "persist": 0,
+    "persistEnd": 0,
+    "years": 1,
+    "mast": [
+     2,
+     5
+    ],
+    "disperse": "wind"
+   },
+   "sources": [
+    "silvics:sugar-maple"
+   ],
+   "estimated": [
+    "days placed for N. Virginia inside the range-wide months (estimate)",
+    "ripe day (estimate from \"ripens in about 16 weeks\", falls just before leaf fall)"
+   ],
+   "note": "samaras fall about 2 weeks after ripening, just before the leaves"
+  },
+  "tulip_poplar": {
+   "flower": {
+    "kind": "showy",
+    "color": "#e2c862",
+    "start": 122,
+    "end": 150
+   },
+   "fruit": {
+    "type": "aggregate",
+    "size": 0.07,
+    "color": [
+     "#8a9a48",
+     "#b89a62"
+    ],
+    "set": 150,
+    "ripe": 272,
+    "drop": [
+     288,
+     440
+    ],
+    "persist": 0.55,
+    "persistEnd": 500,
+    "years": 1,
+    "mast": [
+     1,
+     1
+    ],
+    "disperse": "wind"
+   },
+   "sources": [
+    "silvics:yellow-poplar"
+   ],
+   "estimated": [
+    "days placed for N. Virginia inside the range-wide months (estimate)"
+   ],
+   "note": "seedfall mid-Oct to mid-Mar; cone axes stay on the tree"
+  },
+  "mockernut": {
+   "flower": {
+    "kind": "catkin",
+    "color": "#b8b060",
+    "start": 112,
+    "end": 135
+   },
+   "fruit": {
+    "type": "hickory",
+    "size": 0.045,
+    "color": [
+     "#5f7a32",
+     "#4a3a26"
+    ],
+    "set": 135,
+    "ripe": 265,
+    "drop": [
+     270,
+     345
+    ],
+    "persist": 0,
+    "persistEnd": 0,
+    "years": 1,
+    "mast": [
+     2,
+     3
+    ],
+    "disperse": "gravity"
+   },
+   "sources": [
+    "silvics:mockernut-hickory"
+   ],
+   "estimated": [
+    "days placed for N. Virginia inside the range-wide months (estimate)",
+    "mast interval (estimate: \"variable crops\")"
+   ],
+   "note": "nuts ripen Sep-Oct"
+  },
+  "pignut": {
+   "flower": {
+    "kind": "catkin",
+    "color": "#b8b060",
+    "start": 105,
+    "end": 130
+   },
+   "fruit": {
+    "type": "hickory",
+    "size": 0.03,
+    "color": [
+     "#5f7a32",
+     "#4a3a26"
+    ],
+    "set": 130,
+    "ripe": 265,
+    "drop": [
+     265,
+     350
+    ],
+    "persist": 0,
+    "persistEnd": 0,
+    "years": 1,
+    "mast": [
+     1,
+     2
+    ],
+    "disperse": "gravity"
+   },
+   "sources": [
+    "silvics:sweet-pignut-hickory"
+   ],
+   "estimated": [
+    "days placed for N. Virginia inside the range-wide months (estimate)"
+   ],
+   "note": "dispersed Sep-Dec"
+  },
+  "shagbark": {
+   "flower": {
+    "kind": "catkin",
+    "color": "#b8b060",
+    "start": 115,
+    "end": 140
+   },
+   "fruit": {
+    "type": "hickory",
+    "size": 0.04,
+    "color": [
+     "#5f7a32",
+     "#4a3a26"
+    ],
+    "set": 140,
+    "ripe": 265,
+    "drop": [
+     268,
+     350
+    ],
+    "persist": 0,
+    "persistEnd": 0,
+    "years": 1,
+    "mast": [
+     1,
+     3
+    ],
+    "disperse": "gravity"
+   },
+   "sources": [
+    "silvics:shagbark-hickory"
+   ],
+   "estimated": [
+    "days placed for N. Virginia inside the range-wide months (estimate)"
+   ],
+   "note": "dispersed Sep-Dec"
+  },
+  "black_walnut": {
+   "flower": {
+    "kind": "catkin",
+    "color": "#a8a858",
+    "start": 110,
+    "end": 130
+   },
+   "fruit": {
+    "type": "walnut",
+    "size": 0.05,
+    "color": [
+     "#8a9a3a",
+     "#5a5a2a"
+    ],
+    "set": 130,
+    "ripe": 265,
+    "drop": [
+     285,
+     312
+    ],
+    "persist": 0,
+    "persistEnd": 0,
+    "years": 1,
+    "mast": [
+     2,
+     3
+    ],
+    "disperse": "gravity",
+    "groundColor": "#2e2618"
+   },
+   "sources": [
+    "silvics:black-walnut"
+   ],
+   "estimated": [
+    "days placed for N. Virginia inside the range-wide months (estimate)"
+   ],
+   "note": "drops shortly after the leaves fall; good crops about twice in 5 years"
+  },
+  "sycamore": {
+   "flower": {
+    "kind": "inconspicuous",
+    "color": "#8a7a40",
+    "start": 105,
+    "end": 125
+   },
+   "fruit": {
+    "type": "ball",
+    "size": 0.03,
+    "color": [
+     "#7a8a48",
+     "#8a6a40"
+    ],
+    "set": 125,
+    "ripe": 280,
+    "drop": [
+     397,
+     515
+    ],
+    "persist": 0.85,
+    "persistEnd": 515,
+    "years": 1,
+    "mast": [
+     1,
+     2
+    ],
+    "disperse": "wind",
+    "fluff": true
+   },
+   "sources": [
+    "silvics:sycamore"
+   ],
+   "estimated": [
+    "days placed for N. Virginia inside the range-wide months (estimate)"
+   ],
+   "note": "balls stay over winter and break up Feb-May"
+  },
+  "black_locust": {
+   "flower": {
+    "kind": "showy",
+    "color": "#f2f0e0",
+    "start": 128,
+    "end": 148
+   },
+   "fruit": {
+    "type": "pod",
+    "size": 0.08,
+    "color": [
+     "#7a8a4a",
+     "#4a3424"
+    ],
+    "set": 148,
+    "ripe": 262,
+    "drop": [
+     272,
+     470
+    ],
+    "persist": 0.5,
+    "persistEnd": 470,
+    "years": 1,
+    "mast": [
+     1,
+     2
+    ],
+    "disperse": "gravity"
+   },
+   "sources": [
+    "silvics:black-locust"
+   ],
+   "estimated": [
+    "days placed for N. Virginia inside the range-wide months (estimate)"
+   ],
+   "note": "pods open on the tree, seeds dispersed Sep-Apr"
+  },
+  "dogwood": {
+   "flower": {
+    "kind": "showy",
+    "color": "#f4f2ec",
+    "start": 95,
+    "end": 120
+   },
+   "fruit": {
+    "type": "berry",
+    "size": 0.012,
+    "color": [
+     "#6a8a3a",
+     "#c8202a"
+    ],
+    "set": 120,
+    "ripe": 262,
+    "drop": [
+     275,
+     335
+    ],
+    "persist": 0,
+    "persistEnd": 0,
+    "years": 1,
+    "mast": [
+     2,
+     2
+    ],
+    "disperse": "animal"
+   },
+   "sources": [
+    "silvics:flowering-dogwood"
+   ],
+   "estimated": [
+    "days placed for N. Virginia inside the range-wide months (estimate)",
+    "drop window (estimate: birds take most)"
+   ],
+   "note": "ripe Sep to late Oct; good crop every other year"
+  },
+  "redbud": {
+   "flower": {
+    "kind": "showy",
+    "color": "#c85a9a",
+    "start": 85,
+    "end": 110
+   },
+   "fruit": {
+    "type": "pod",
+    "size": 0.07,
+    "color": [
+     "#7a8a4a",
+     "#6a3a2a"
+    ],
+    "set": 110,
+    "ripe": 200,
+    "drop": [
+     300,
+     480
+    ],
+    "persist": 0.6,
+    "persistEnd": 480,
+    "years": 1,
+    "mast": [
+     1,
+     1
+    ],
+    "disperse": "gravity"
+   },
+   "sources": [
+    "silvics:eastern-redbud"
+   ],
+   "estimated": [
+    "days placed for N. Virginia inside the range-wide months (estimate)",
+    "mast (estimate)"
+   ],
+   "note": "pods full size by midsummer, stay until after leaf fall, some all winter"
+  },
+  "black_cherry": {
+   "flower": {
+    "kind": "showy",
+    "color": "#f0eee4",
+    "start": 125,
+    "end": 140
+   },
+   "fruit": {
+    "type": "berry",
+    "size": 0.01,
+    "color": [
+     "#c83a3a",
+     "#2a1018"
+    ],
+    "set": 140,
+    "ripe": 215,
+    "drop": [
+     215,
+     248
+    ],
+    "persist": 0,
+    "persistEnd": 0,
+    "years": 1,
+    "mast": [
+     1,
+     5
+    ],
+    "disperse": "animal"
+   },
+   "sources": [
+    "silvics:black-cherry"
+   ],
+   "estimated": [
+    "days placed for N. Virginia inside the range-wide months (estimate)",
+    "ripe day (estimate between PA mid-Aug and SE late June)"
+   ],
+   "note": "flowers when leaves are nearly grown"
+  },
+  "sassafras": {
+   "flower": {
+    "kind": "inconspicuous",
+    "color": "#d0d060",
+    "start": 85,
+    "end": 110
+   },
+   "fruit": {
+    "type": "berry",
+    "size": 0.01,
+    "color": [
+     "#6a8a3a",
+     "#2a3050"
+    ],
+    "set": 110,
+    "ripe": 238,
+    "drop": [
+     238,
+     272
+    ],
+    "persist": 0,
+    "persistEnd": 0,
+    "years": 1,
+    "mast": [
+     1,
+     2
+    ],
+    "disperse": "animal"
+   },
+   "sources": [
+    "silvics:sassafras"
+   ],
+   "estimated": [
+    "days placed for N. Virginia inside the range-wide months (estimate)"
+   ],
+   "note": "dark blue drupe on a red stalk, Aug-Sep"
+  },
+  "beech": {
+   "flower": {
+    "kind": "catkin",
+    "color": "#b8a860",
+    "start": 112,
+    "end": 130
+   },
+   "fruit": {
+    "type": "beechnut",
+    "size": 0.02,
+    "color": [
+     "#7a8a3a",
+     "#8a6a3a"
+    ],
+    "set": 130,
+    "ripe": 265,
+    "drop": [
+     290,
+     320
+    ],
+    "persist": 0.25,
+    "persistEnd": 480,
+    "years": 1,
+    "mast": [
+     2,
+     8
+    ],
+    "disperse": "gravity"
+   },
+   "sources": [
+    "silvics:american-beech"
+   ],
+   "estimated": [
+    "days placed for N. Virginia inside the range-wide months (estimate)"
+   ],
+   "note": "falls after the first heavy frosts; empty burs stay over winter"
+  },
+  "white_ash": {
+   "flower": {
+    "kind": "inconspicuous",
+    "color": "#6a4a5a",
+    "start": 100,
+    "end": 118
+   },
+   "fruit": {
+    "type": "samara",
+    "size": 0.035,
+    "color": [
+     "#8aa04a",
+     "#b8a070"
+    ],
+    "set": 118,
+    "ripe": 262,
+    "drop": [
+     272,
+     345
+    ],
+    "persist": 0,
+    "persistEnd": 0,
+    "years": 1,
+    "mast": [
+     3,
+     3
+    ],
+    "disperse": "wind"
+   },
+   "sources": [
+    "silvics:white-ash"
+   ],
+   "estimated": [
+    "days placed for N. Virginia inside the range-wide months (estimate)"
+   ],
+   "note": "seedfall Sep-Dec; good crop about every third year"
+  },
+  "blackgum": {
+   "flower": {
+    "kind": "inconspicuous",
+    "color": "#c8d0a0",
+    "start": 110,
+    "end": 140
+   },
+   "fruit": {
+    "type": "berry",
+    "size": 0.012,
+    "color": [
+     "#6a8a3a",
+     "#222a44"
+    ],
+    "set": 140,
+    "ripe": 262,
+    "drop": [
+     262,
+     320
+    ],
+    "persist": 0,
+    "persistEnd": 0,
+    "years": 1,
+    "mast": [
+     2,
+     4
+    ],
+    "disperse": "animal"
+   },
+   "sources": [
+    "silvics:black-tupelo"
+   ],
+   "estimated": [
+    "days placed for N. Virginia inside the range-wide months (estimate)",
+    "mast interval (estimate: \"highly variable\")"
+   ],
+   "note": "ripens Sep-Oct, drops Sep-Nov"
+  },
+  "silver_maple": {
+   "flower": {
+    "kind": "inconspicuous",
+    "color": "#c8a040",
+    "start": 50,
+    "end": 75
+   },
+   "fruit": {
+    "type": "samara",
+    "size": 0.05,
+    "color": [
+     "#b8a060",
+     "#a8804a"
+    ],
+    "set": 72,
+    "ripe": 96,
+    "drop": [
+     100,
+     135
+    ],
+    "persist": 0,
+    "persistEnd": 0,
+    "years": 1,
+    "mast": [
+     1,
+     1
+    ],
+    "disperse": "wind"
+   },
+   "sources": [
+    "silvics:silver-maple"
+   ],
+   "estimated": [
+    "days placed for N. Virginia inside the range-wide months (estimate)"
+   ],
+   "note": "first maple to bloom; samaras mature 3 weeks after pollination"
+  },
+  "boxelder": {
+   "flower": {
+    "kind": "inconspicuous",
+    "color": "#b8c070",
+    "start": 80,
+    "end": 105
+   },
+   "fruit": {
+    "type": "samara",
+    "size": 0.035,
+    "color": [
+     "#a8c060",
+     "#b89a60"
+    ],
+    "set": 105,
+    "ripe": 255,
+    "drop": [
+     262,
+     450
+    ],
+    "persist": 0.5,
+    "persistEnd": 450,
+    "years": 1,
+    "mast": [
+     1,
+     1
+    ],
+    "disperse": "wind"
+   },
+   "sources": [
+    "silvics:boxelder"
+   ],
+   "estimated": [
+    "days placed for N. Virginia inside the range-wide months (estimate)"
+   ],
+   "note": "ripens Aug-Oct, wind-dispersed continuously until spring"
+  },
+  "sweet_birch": {
+   "flower": {
+    "kind": "catkin",
+    "color": "#a88a40",
+    "start": 105,
+    "end": 128
+   },
+   "fruit": {
+    "type": "strobile",
+    "size": 0.03,
+    "color": [
+     "#8a9a4a",
+     "#7a5a3a"
+    ],
+    "set": 128,
+    "ripe": 238,
+    "drop": [
+     262,
+     330
+    ],
+    "persist": 0.15,
+    "persistEnd": 400,
+    "years": 1,
+    "mast": [
+     1,
+     2
+    ],
+    "disperse": "wind",
+    "fluff": true
+   },
+   "sources": [
+    "silvics:sweet-birch"
+   ],
+   "estimated": [
+    "days placed for N. Virginia inside the range-wide months (estimate)"
+   ],
+   "note": "seed fall mid-Sep to Nov"
+  },
+  "white_pine": {
+   "flower": {
+    "kind": "pollen",
+    "color": "#d8c060",
+    "start": 125,
+    "end": 150
+   },
+   "fruit": {
+    "type": "cone",
+    "size": 0.14,
+    "color": [
+     "#7a8a4a",
+     "#9a7a50"
+    ],
+    "set": -230,
+    "ripe": 240,
+    "drop": [
+     250,
+     400
+    ],
+    "persist": 0.3,
+    "persistEnd": 600,
+    "years": 2,
+    "mast": [
+     3,
+     5
+    ],
+    "disperse": "wind"
+   },
+   "sources": [
+    "silvics:eastern-white-pine"
+   ],
+   "estimated": [
+    "days placed for N. Virginia inside the range-wide months (estimate)",
+    "cone fall window (estimate)"
+   ],
+   "note": "cones mature Aug-Sep of the second year, seeds shed within a month"
+  },
+  "virginia_pine": {
+   "flower": {
+    "kind": "pollen",
+    "color": "#d8c060",
+    "start": 98,
+    "end": 125
+   },
+   "fruit": {
+    "type": "cone",
+    "size": 0.055,
+    "color": [
+     "#7a8a4a",
+     "#8a5a3a"
+    ],
+    "set": -260,
+    "ripe": 288,
+    "drop": [
+     280,
+     370
+    ],
+    "persist": 0.9,
+    "persistEnd": 2000,
+    "years": 2,
+    "mast": [
+     3,
+     4
+    ],
+    "disperse": "wind"
+   },
+   "sources": [
+    "silvics:virginia-pine"
+   ],
+   "estimated": [
+    "days placed for N. Virginia inside the range-wide months (estimate)"
+   ],
+   "note": "empty cones stay on the tree for years (up to 15)"
+  },
+  "pitch_pine": {
+   "flower": {
+    "kind": "pollen",
+    "color": "#d8c060",
+    "start": 120,
+    "end": 135
+   },
+   "fruit": {
+    "type": "cone",
+    "size": 0.055,
+    "color": [
+     "#7a8a4a",
+     "#8a6a3a"
+    ],
+    "set": -235,
+    "ripe": 270,
+    "drop": [
+     305,
+     470
+    ],
+    "persist": 0.9,
+    "persistEnd": 2000,
+    "years": 2,
+    "mast": [
+     3,
+     9
+    ],
+    "disperse": "wind",
+    "serotiny": 0.3
+   },
+   "sources": [
+    "silvics:pitch-pine"
+   ],
+   "estimated": [
+    "days placed for N. Virginia inside the range-wide months (estimate)"
+   ],
+   "note": "some cones stay closed for years (serotinous) until fire"
+  },
+  "hemlock": {
+   "flower": {
+    "kind": "pollen",
+    "color": "#d8c870",
+    "start": 110,
+    "end": 145
+   },
+   "fruit": {
+    "type": "cone",
+    "size": 0.016,
+    "color": [
+     "#9aa85a",
+     "#6a4a34"
+    ],
+    "set": 145,
+    "ripe": 240,
+    "drop": [
+     290,
+     400
+    ],
+    "persist": 0.7,
+    "persistEnd": 760,
+    "years": 1,
+    "mast": [
+     1,
+     2
+    ],
+    "disperse": "wind"
+   },
+   "sources": [
+    "silvics:eastern-hemlock"
+   ],
+   "estimated": [
+    "days placed for N. Virginia inside the range-wide months (estimate)"
+   ],
+   "note": "cones open mid-Oct, seeds into winter, open cones stay ~1 year"
+  },
+  "red_cedar": {
+   "flower": {
+    "kind": "pollen",
+    "color": "#c8a050",
+    "start": 50,
+    "end": 80
+   },
+   "fruit": {
+    "type": "berry",
+    "size": 0.007,
+    "color": [
+     "#8aa070",
+     "#5a6a90"
+    ],
+    "set": 80,
+    "ripe": 290,
+    "drop": [
+     300,
+     455
+    ],
+    "persist": 0.9,
+    "persistEnd": 455,
+    "years": 1,
+    "mast": [
+     2,
+     3
+    ],
+    "disperse": "animal"
+   },
+   "sources": [
+    "silvics:eastern-redcedar"
+   ],
+   "estimated": [
+    "days placed for N. Virginia inside the range-wide months (estimate)"
+   ],
+   "note": "berry-like cones stay over winter, most dispersed Feb-Mar"
+  },
+  "callery_pear": {
+   "flower": {
+    "kind": "showy",
+    "color": "#f4f4ee",
+    "start": 80,
+    "end": 98
+   },
+   "fruit": {
+    "type": "pome",
+    "size": 0.012,
+    "color": [
+     "#8a9a4a",
+     "#8a6a3a"
+    ],
+    "set": 98,
+    "ripe": 280,
+    "drop": [
+     300,
+     420
+    ],
+    "persist": 0.6,
+    "persistEnd": 420,
+    "years": 1,
+    "mast": [
+     1,
+     1
+    ],
+    "disperse": "animal"
+   },
+   "sources": [
+    "estimate"
+   ],
+   "estimated": [
+    "all timing (estimate from general ornamental references; not in Silvics)"
+   ],
+   "note": "small hard pomes that soften after frost"
+  },
+  "crape_myrtle": {
+   "flower": {
+    "kind": "showy",
+    "color": "#d84a8a",
+    "start": 170,
+    "end": 260
+   },
+   "fruit": {
+    "type": "capsule",
+    "size": 0.01,
+    "color": [
+     "#8a9a5a",
+     "#6a4a30"
+    ],
+    "set": 200,
+    "ripe": 290,
+    "drop": [
+     300,
+     450
+    ],
+    "persist": 0.8,
+    "persistEnd": 450,
+    "years": 1,
+    "mast": [
+     1,
+     1
+    ],
+    "disperse": "wind"
+   },
+   "sources": [
+    "wpsm:lagerstroemia"
+   ],
+   "estimated": [
+    "days placed for N. Virginia inside the range-wide months (estimate)"
+   ],
+   "note": "flowers June-Sept, capsules mature in fall and persist through winter"
+  },
+  "norway_spruce": {
+   "flower": {
+    "kind": "pollen",
+    "color": "#c8586a",
+    "start": 118,
+    "end": 138
+   },
+   "fruit": {
+    "type": "cone",
+    "size": 0.15,
+    "color": [
+     "#8a9a4a",
+     "#8a5a3a"
+    ],
+    "set": 138,
+    "ripe": 280,
+    "drop": [
+     300,
+     450
+    ],
+    "persist": 0.5,
+    "persistEnd": 520,
+    "years": 1,
+    "mast": [
+     3,
+     5
+    ],
+    "disperse": "wind"
+   },
+   "sources": [
+    "wpsm:picea"
+   ],
+   "estimated": [
+    "days (estimate; WPSM gives genus-level ripening Aug-Nov)"
+   ],
+   "note": "long hanging cones that drop whole after shedding seed"
+  },
+  "leyland": {
+   "flower": {
+    "kind": "pollen",
+    "color": "#b8a050",
+    "start": 90,
+    "end": 110
+   },
+   "fruit": {
+    "type": "cone",
+    "size": 0.015,
+    "color": [
+     "#8a9a5a",
+     "#6a5a3a"
+    ],
+    "set": 110,
+    "ripe": 290,
+    "drop": [
+     300,
+     450
+    ],
+    "persist": 0.6,
+    "persistEnd": 600,
+    "years": 1,
+    "mast": [
+     1,
+     1
+    ],
+    "disperse": "gravity",
+    "fertility": 0.15
+   },
+   "sources": [
+    "estimate"
+   ],
+   "estimated": [
+    "all (estimate; a mostly sterile hybrid, few cones)"
+   ],
+   "note": "few small cones; mostly sterile"
+  },
+  "sabal_palm": {
+   "flower": {
+    "kind": "showy",
+    "color": "#f0e8c0",
+    "start": 195,
+    "end": 235
+   },
+   "fruit": {
+    "type": "drupe",
+    "size": 0.01,
+    "color": [
+     "#4a5a2a",
+     "#1a1a1a"
+    ],
+    "set": 235,
+    "ripe": 300,
+    "drop": [
+     310,
+     420
+    ],
+    "persist": 0.6,
+    "persistEnd": 420,
+    "years": 1,
+    "mast": [
+     1,
+     1
+    ],
+    "disperse": "animal"
+   },
+   "sources": [
+    "silvics:cabbage-palmetto"
+   ],
+   "estimated": [
+    "flowering placed at its North Carolina timing for the reference climate (estimate)"
+   ],
+   "note": "fruits ripen in fall and stay on the spadix until wind, rain or birds take them"
+  },
+  "saw_palmetto": {
+   "flower": {
+    "kind": "showy",
+    "color": "#f0e8c0",
+    "start": 120,
+    "end": 180
+   },
+   "fruit": {
+    "type": "drupe",
+    "size": 0.02,
+    "color": [
+     "#6a8a3a",
+     "#1a1a1a"
+    ],
+    "set": 180,
+    "ripe": 270,
+    "drop": [
+     270,
+     320
+    ],
+    "persist": 0,
+    "persistEnd": 0,
+    "years": 1,
+    "mast": [
+     1,
+     1
+    ],
+    "disperse": "animal"
+   },
+   "sources": [
+    "feis:serrep"
+   ],
+   "estimated": [
+    "days placed for N. Virginia inside the range-wide months (estimate)"
+   ],
+   "note": "blooms Apr-Jul, fruit ripens Sep-Oct"
+  },
+  "live_oak": {
+   "flower": {
+    "kind": "catkin",
+    "color": "#c2b85e",
+    "start": 75,
+    "end": 125
+   },
+   "fruit": {
+    "type": "acorn",
+    "size": 0.02,
+    "color": [
+     "#6a7a3a",
+     "#2a2018"
+    ],
+    "set": 125,
+    "ripe": 255,
+    "drop": [
+     262,
+     334
+    ],
+    "persist": 0,
+    "persistEnd": 0,
+    "years": 1,
+    "mast": [
+     1,
+     1
+    ],
+    "disperse": "gravity"
+   },
+   "sources": [
+    "silvics:live-oak"
+   ],
+   "estimated": [
+    "days placed for N. Virginia inside the range-wide months (estimate)"
+   ],
+   "note": "acorns annually, often in great abundance; fall before December"
+  },
+  "slash_pine": {
+   "flower": {
+    "kind": "pollen",
+    "color": "#a8587a",
+    "start": 50,
+    "end": 72
+   },
+   "fruit": {
+    "type": "cone",
+    "size": 0.12,
+    "color": [
+     "#7a8a4a",
+     "#8a6a40"
+    ],
+    "set": -300,
+    "ripe": 255,
+    "drop": [
+     275,
+     330
+    ],
+    "persist": 0.4,
+    "persistEnd": 600,
+    "years": 2,
+    "mast": [
+     3,
+     3
+    ],
+    "disperse": "wind"
+   },
+   "sources": [
+    "silvics:slash-pine"
+   ],
+   "estimated": [
+    "pollen days placed for the reference climate (Florida late Jan-Feb; estimate)"
+   ],
+   "note": "cones mature in Sep ~20 months after pollination; seedfall mostly Oct"
+  },
+  "longleaf_pine": {
+   "flower": {
+    "kind": "pollen",
+    "color": "#a8587a",
+    "start": 60,
+    "end": 95
+   },
+   "fruit": {
+    "type": "cone",
+    "size": 0.2,
+    "color": [
+     "#7a8a4a",
+     "#9a7a50"
+    ],
+    "set": -290,
+    "ripe": 272,
+    "drop": [
+     290,
+     330
+    ],
+    "persist": 0.3,
+    "persistEnd": 600,
+    "years": 2,
+    "mast": [
+     4,
+     7
+    ],
+    "disperse": "wind"
+   },
+   "sources": [
+    "silvics:longleaf-pine"
+   ],
+   "estimated": [
+    "days placed for N. Virginia inside the range-wide months (estimate)",
+    "mast interval (estimate; Silvics: \"notoriously difficult to predict\")"
+   ],
+   "note": "seed dispersal mid-Oct through Nov, mostly within 20 m"
+  },
+  "bald_cypress": {
+   "flower": {
+    "kind": "pollen",
+    "color": "#7a4a6a",
+    "start": 70,
+    "end": 110
+   },
+   "fruit": {
+    "type": "cone",
+    "size": 0.025,
+    "color": [
+     "#7a9a5a",
+     "#6a4a4a"
+    ],
+    "set": 110,
+    "ripe": 300,
+    "drop": [
+     300,
+     365
+    ],
+    "persist": 0.2,
+    "persistEnd": 400,
+    "years": 1,
+    "mast": [
+     3,
+     5
+    ],
+    "disperse": "water"
+   },
+   "sources": [
+    "silvics:baldcypress"
+   ],
+   "estimated": [
+    "days placed for N. Virginia inside the range-wide months (estimate)"
+   ],
+   "note": "cones turn brownish purple Oct-Dec and break apart"
+  },
+  "southern_magnolia": {
+   "flower": {
+    "kind": "showy",
+    "color": "#f6f2e4",
+    "start": 122,
+    "end": 170
+   },
+   "fruit": {
+    "type": "follicle",
+    "size": 0.09,
+    "color": [
+     "#7a8a4a",
+     "#b83a2a"
+    ],
+    "set": 170,
+    "ripe": 272,
+    "drop": [
+     282,
+     340
+    ],
+    "persist": 0.4,
+    "persistEnd": 420,
+    "years": 1,
+    "mast": [
+     1,
+     1
+    ],
+    "disperse": "animal"
+   },
+   "sources": [
+    "silvics:southern-magnolia"
+   ],
+   "estimated": [
+    "days placed for N. Virginia inside the range-wide months (estimate)"
+   ],
+   "note": "red seeds hang on silk threads before dropping; good crops every year"
+  },
+  "sweetgum": {
+   "flower": {
+    "kind": "inconspicuous",
+    "color": "#9aa860",
+    "start": 78,
+    "end": 120
+   },
+   "fruit": {
+    "type": "gumball",
+    "size": 0.035,
+    "color": [
+     "#6a8a3a",
+     "#5a3e28"
+    ],
+    "set": 120,
+    "ripe": 272,
+    "drop": [
+     290,
+     480
+    ],
+    "persist": 0.6,
+    "persistEnd": 480,
+    "years": 1,
+    "mast": [
+     3,
+     3
+    ],
+    "disperse": "wind",
+    "groundDays": 540
+   },
+   "sources": [
+    "silvics:sweetgum"
+   ],
+   "estimated": [
+    "days placed for N. Virginia inside the range-wide months (estimate)"
+   ],
+   "note": "empty heads often stay on the tree over winter"
+  },
+  "eastern_cottonwood": {
+   "flower": {
+    "kind": "catkin",
+    "color": "#8a3a3a",
+    "start": 45,
+    "end": 95
+   },
+   "fruit": {
+    "type": "capsule",
+    "size": 0.008,
+    "color": [
+     "#8aa050",
+     "#c8c0a0"
+    ],
+    "set": 95,
+    "ripe": 150,
+    "drop": [
+     152,
+     195
+    ],
+    "persist": 0,
+    "persistEnd": 0,
+    "years": 1,
+    "mast": [
+     1,
+     1
+    ],
+    "disperse": "wind",
+    "fluff": true
+   },
+   "sources": [
+    "silvics:eastern-cottonwood"
+   ],
+   "estimated": [
+    "days placed for N. Virginia inside the range-wide months (estimate)"
+   ],
+   "note": "cottony seeds June to mid-July"
+  },
+  "american_holly": {
+   "flower": {
+    "kind": "inconspicuous",
+    "color": "#f2f0e8",
+    "start": 125,
+    "end": 160
+   },
+   "fruit": {
+    "type": "berry",
+    "size": 0.009,
+    "color": [
+     "#6a8a3a",
+     "#c81e1e"
+    ],
+    "set": 160,
+    "ripe": 285,
+    "drop": [
+     330,
+     450
+    ],
+    "persist": 0.85,
+    "persistEnd": 450,
+    "years": 1,
+    "mast": [
+     1,
+     1
+    ],
+    "disperse": "animal"
+   },
+   "sources": [
+    "silvics:american-holly"
+   ],
+   "estimated": [
+    "days placed for N. Virginia inside the range-wide months (estimate)"
+   ],
+   "note": "red berries ripen Sep-Dec and stay through most of the winter"
+  }
+ }
+}

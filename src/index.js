@@ -1,9 +1,9 @@
 // AvioWeave Trees: procedural three.js trees, seasons, levels of detail, impostors, forests and holiday lights.
 // Plain ES modules; `three` is a peer dependency (import map or bundler: 'three' and 'three/addons/').
-export const VERSION = '0.2.0';
+export const VERSION = '0.3.0';
 
 // data
-export { SPECIES_TABLE, SPECIES, SPECIES_KEYS, getSpecies, CLASSIC_SPECIES_TABLE, ADDED_SPECIES, TRAITS, speciesTraits } from './species.js';
+export { SPECIES_TABLE, SPECIES, SPECIES_KEYS, getSpecies, CLASSIC_SPECIES_TABLE, ADDED_SPECIES, TRAITS, speciesTraits, REPRODUCTION } from './species.js';
 
 // pure (no three.js, run in node or a worker): skeletons, seasons, lights styles, clearings
 export { generateTree, fingerprint, mulberry32, hash32, FORMS } from './generator.js';
@@ -30,3 +30,6 @@ export { makeCanvas } from './canvas.js';
 export { FallingParticles, PARTICLE_KINDS, PARTICLE_DEFAULTS } from './particles.js';
 export { seedFromLocation, treeRandoms } from './geoseed.js';
 export { DETAIL_TIERS, QUALITY, QUALITY_DEFAULT, qualityPreset } from './detail.js';
+export { climateShift, referenceDay, halfZone, zoneName, shiftOn, CLIMATE_REFERENCE, CLIMATE_RULES } from './climate.js';
+export { reproState, reproduction, mastCrop, leafLitter, litterDecay, reproTimeline, REPRO_STAGES } from './reproduction.js';
+export { FruitLayer, LitterLayer, litterScatter, groundLitterTexture, fruitGeometry, FRUIT_SHAPES } from './fruit.js';

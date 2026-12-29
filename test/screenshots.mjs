@@ -22,7 +22,7 @@ async function frame(name, hash, cam, seconds = 0.3, size = [1280, 720], labels 
   await page.goto(base + '/docs/#' + hash, { waitUntil: 'load' });
   await page.waitForFunction(() => window.demo, null, { timeout: 180000 });
   await page.evaluate(([cam, seconds, labels]) => {
-    for (const el of document.querySelectorAll('.bar, .stats, .help' + (labels ? '' : ', #labels'))) el.style.setProperty('visibility', 'hidden', 'important');
+    for (const el of document.querySelectorAll('.bar, .stats, .help' + (labels ? '' : ', #labels, #chart'))) el.style.setProperty('visibility', 'hidden', 'important');
     const d = window.demo; d.pause();
     if (cam && cam.length === 6) d.walk(...cam); else if (cam) d.look(cam[0], cam[1]);
     for (let i = 0; i < Math.max(2, Math.round(seconds / 0.05)); i++) d.render(0.05);
@@ -35,6 +35,19 @@ const ff = (inputs, filter, out, q = 4) => execFileSync('ffmpeg', ['-loglevel', 
 const WIDE = 'crop=1280:650:0:20,scale=1024:-1';
 const want = (n) => !only.length || only.includes(n);
 
+// v0.3.0: a year of fruit and seeds (one panel keeps the timeline chart), and a fall forest floor at walking height
+if (want('reproduction')) {
+  const C = 'view=cycle&look=natural&light=noon&zone=7a&year=2027&';
+  const a = await frame('r1', C + 'species=dogwood&doy=108&closeup=tree', null, 0.6, [1280, 720], true);
+  const b = await frame('r2', C + 'species=white_oak&doy=250&closeup=branch', null, 0.3);
+  const c = await frame('r3', C + 'species=white_oak&doy=300&closeup=ground', null, 0.3);
+  const d = await frame('r4', C + 'species=black_walnut&doy=310&closeup=ground', null, 0.3);
+  ff([a, b, c, d], '[0]scale=512:-1[a];[1]scale=512:-1[b];[2]scale=512:-1[c];[3]scale=512:-1[d];[a][b]hstack[t];[c][d]hstack[u];[t][u]vstack', 'reproduction.jpg', 6);
+}
+if (want('forest-floor')) {
+  const a = await frame('ff', 'view=forest&season=fall&look=natural&light=noon&zone=7a&year=2027', [30, 205, 1.7, 30, 260, 6], 2, [1280, 720]);
+  ff([a], WIDE, 'forest-floor-fall.jpg', 6);
+}
 if (want('canopy-before-after')) {
   const walk = [30, 172, 1.7, 30, 240, 9];
   const a = await frame('ba-c', 'view=forest&season=summer&look=classic&light=against', walk);

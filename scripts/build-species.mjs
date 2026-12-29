@@ -22,6 +22,8 @@ export const SPECIES = SPECIES_TABLE.species;
 export const SPECIES_KEYS = SPECIES.map((s) => s.key);
 // per-species zones, wind response and leaf optics (traits.json)
 export const TRAITS = ${JSON.stringify(traits, null, 1)};
+// reproductive cycle per species: flowers, fruit / seeds / nuts / cones, drop, ground persistence (reproduction.json)
+export const REPRODUCTION = ${JSON.stringify(read('reproduction.json'), null, 1)};
 const BY_KEY = new Map(SPECIES.map((s) => [s.key, s]));
 const BY_ID = new Map(SPECIES.map((s) => [s.id, s]));
 // species entry by key ('white_oak'), id (1) or the entry itself; undefined when unknown

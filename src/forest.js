@@ -26,6 +26,9 @@ import { TreeAtlas, farGeometry, midGeometry, makeCardMaterial, makeNaturalCardM
 import { canopyGeometry } from './shading/canopy.js';
 import { Wind } from './shading/wind.js';
 import { qualityPreset } from './detail.js';
+import { climateShift, referenceDay } from './climate.js';
+import { reproState, leafLitter } from './reproduction.js';
+import { FruitLayer, LitterLayer, litterScatter } from './fruit.js';
 import { treeState, dayOfYear, parseDate, holidaySeason } from './phenology.js';
 import { HolidayLights, LIGHT_SPECIES } from './lights.js';
 import { inClearing } from './clearing.js';
@@ -159,6 +162,11 @@ export const FOREST_DEFAULTS = {
   look: 'natural',           // 'natural' (canopy light, wind) | 'classic' (v0.1.0 / AvioWeave Sim output exactly; the
                              // default species table is then the classic 33)
   wind: undefined,           // a Wind shared with your other materials; default: the Forest makes its own (forest.wind)
+  climate: null,             // natural look: { zone: '9a' } | { lat, elev } | { tempAnomaly } ... (climate.js); null =
+                             // the reference climate (northern Virginia, zone 7a)
+  year: null,                // crop year for masting (default: the date's year)
+  fruit: true,               // natural look: seeds / nuts / cones on near trees (within the quality's fruit radius)
+  litter: true,              // natural look: leaf carpet under crowns + fallen seeds / nuts / cones near the camera
   quality: undefined,        // detail.js QUALITY key ('low' | 'medium' | 'high' | 'ultra'): sets detail, radius, the wind
                              // layer distances and the particle radius in one go (overrides detail / radius)
 };
@@ -193,6 +201,12 @@ export class Forest {
     this.group.add(this.lights.points);
     this.detail = TREE_DETAIL[o.detail] || TREE_DETAIL.high;
     this.particleRadius = 90;
+    this.Q = qualityPreset(o.quality);
+    this.climate = this.natural ? o.climate : null;
+    this.yearOpt = o.year;
+    this.fruitOn = this.natural && o.fruit !== false;
+    this.litterOn = this.natural && o.litter !== false;
+    this.fruitLayer = null; this.litterLayer = null;
     if (o.quality) this.setQuality(o.quality);
     this.mode = TREE_MODES.includes(o.mode) ? o.mode : TREE_MODE_DEFAULT;
     this.fill = !!o.fill;
@@ -225,11 +239,19 @@ export class Forest {
     this.date = d;
     this.doy = dayOfYear(d);
     this.season = holidaySeason(d);
-    this.stKey = `${this.doy}:${this.snow ? 1 : 0}`;
+    this.year = this.yearOpt ?? d.getFullYear();
+    // natural look: the climate moves the calendar (spring and fall shifts, climate.js); classic: the reference only
+    this.shift = this.natural && this.climate ? climateShift(this.climate) : null;
+    this.phenoDoy = this.shift ? Math.round(referenceDay(this.doy, this.shift)) : this.doy;
+    this.stKey = `${this.phenoDoy}:${this.snow ? 1 : 0}`;
     this.dirty = true;
   }
 
   setSnow(on) { this.snow = !!on; this.setDate(this.date); }
+  setClimate(c) { this.climate = this.natural ? c : null; this.setDate(this.date); }
+  setYear(y) { this.yearOpt = y; this.setDate(this.date); }
+  setFruit(on) { this.fruitOn = this.natural && !!on; this.dirty = true; }
+  setLitter(on) { this.litterOn = this.natural && !!on; this.dirty = true; }
   setLights(on) { this.lightsOn = !!on; }
   setNight(on) { this.night = !!on; }
   setDetail(name) { this.detail = TREE_DETAIL[name] || TREE_DETAIL.high; this.dirty = true; }
@@ -237,6 +259,7 @@ export class Forest {
   setQuality(name) {
     const Q = qualityPreset(name);
     this.quality = name;
+    this.Q = Q;
     this.detail = TREE_DETAIL[Q.detail];
     this.radius = Q.radius;
     this.particleRadius = Q.particleRadius;
@@ -303,7 +326,7 @@ export class Forest {
       const sp = this.byId.get(T.sp[i]);
       if (!sp) continue;
       const u = (T.id[i] % 10007) / 10007;
-      const s = treeState(sp, this.doy, T.g[i], u, this.table, { small: T.h[i] < 12 });
+      const s = treeState(sp, this.phenoDoy ?? this.doy, T.g[i], u, this.table, { small: T.h[i] < 12 });
       const o = i * 15;
       const jit = 0.88 + 0.24 * ((T.id[i] >>> 8) % 101) / 100;     // per-tree colour jitter
       // species colours are sRGB; the shader works in linear light
@@ -552,6 +575,7 @@ export class Forest {
     let nGround = 0;
     for (let k = 0; k < vis.length; k += 3) if (vis[k] < (this.groundR || 15)) nGround++;
     this.stats.tiers = { ground: { trees: nGround }, ...tiers };
+    if (this.natural && !simple) this.updateGround(vis, ce, cn);
     this.stats.rebuilds++;
   }
 
@@ -576,8 +600,18 @@ export class Forest {
     return out.slice(0, max).map(([, T, i]) => {
       const sp = this.byId.get(T.sp[i]), F = FORMS[sp.form], o = i * 15, st = T.st;
       const u = (T.id[i] % 10007) / 10007;
-      const a = treeState(sp, this.doy - 2, T.g[i], u, this.table, { small: T.h[i] < 12 });
-      const b = treeState(sp, this.doy + 2, T.g[i], u, this.table, { small: T.h[i] < 12 });
+      const pd = this.phenoDoy ?? this.doy;
+      const a = treeState(sp, pd - 2, T.g[i], u, this.table, { small: T.h[i] < 12 });
+      const b = treeState(sp, pd + 2, T.g[i], u, this.table, { small: T.h[i] < 12 });
+      const rs = this.natural ? reproState(sp, this.doy, { year: this.year, shift: this.shift, u, elevM: T.g[i] }) : null;
+      const rates = {}, colors = {};
+      if (rs) {
+        const L = (c) => [Math.pow(c[0], 2.2), Math.pow(c[1], 2.2), Math.pow(c[2], 2.2)];
+        if (rs.petalRate > 0) { rates.petal = Math.min(1, rs.petalRate * 6 + storm * rs.flower); colors.petal = L(rs.flowerColor); }
+        const fr = Math.min(1, rs.dropRate * 25 + storm * Math.min(1, rs.fruit) * 0.5);
+        if (fr > 0.003 && rs.particle) { rates[rs.particle] = (rates[rs.particle] || 0) + fr; colors[rs.particle] = L(rs.color); }
+        if (rs.fluff && fr > 0.003) { rates.seedfluff = Math.min(1, fr * 1.5); colors.seedfluff = [0.85, 0.83, 0.78]; }
+      }
       const cover = st[o + 11] * (1 - st[o + 13]);
       const fallRate = Math.min(1, Math.max(0, (b.drop - a.drop) / 4) * 12) * Math.max(0.2, st[o + 11]);
       const turn = Math.min(1, st[o + 7] * 1.2);
@@ -585,9 +619,109 @@ export class Forest {
       return {
         x: T.e[i], y: this.ground(T.g[i]), z: -T.nn[i], r: T.cr[i] * 0.85, h: T.h[i] * (y0 + 1) / 2, hh: T.h[i] * (1 - y0) / 2 * 0.8,
         species: sp.key, color: [st[o + 4] + (st[o] - st[o + 4]) * turn, st[o + 5] + (st[o + 1] - st[o + 5]) * turn, st[o + 6] + (st[o + 2] - st[o + 6]) * turn],
-        rates: { leaf: sp.kind === 'conifer' && !sp.deciduous ? storm * 0.15 : fallRate + storm * cover, debris: debris * (T.h[i] > 6 ? 1 : 0.3) },
+        rates: { ...rates, leaf: sp.kind === 'conifer' && !sp.deciduous ? storm * 0.15 : fallRate + storm * cover, debris: debris * (T.h[i] > 6 ? 1 : 0.3) },
+        colors,
       };
     });
+  }
+
+  // natural look: fruit on near trees and the litter (carpet + fallen objects) near the camera, from the trees inside
+  // the quality's fruit / litter / carpet radii (vis: [distance, patch, index] triples of this rebuild)
+  updateGround(vis, ce, cn) {
+    const Q = this.Q, fruitR = this.fruitOn ? Q.fruit : 0, objR = this.litterOn ? Q.litter : 0, carpetR = this.litterOn ? (Q.carpet ?? 0) : 0;
+    const maxR = Math.max(fruitR, objR, carpetR);
+    if (maxR > 0 && !this.fruitLayer) {
+      this.fruitLayer = new FruitLayer({ wind: this.wind }); this.litterLayer = new LitterLayer();
+      this.group.add(this.fruitLayer.group, this.litterLayer.group);
+    }
+    if (!this.fruitLayer) return;
+    const fr = [], lt = [];
+    for (let k = 0; k < vis.length; k += 3) {
+      const d = vis[k], T = vis[k + 1], i = vis[k + 2];
+      if (d > maxR || (T.fl[i] & F_FILL)) continue;
+      const rec = this.groundRecord(T, i);
+      if (!rec) continue;
+      if (d < fruitR) fr.push(rec);
+      if (d < Math.max(objR, carpetR)) lt.push(rec);
+    }
+    const nf = this.fruitLayer.setTrees(fr);
+    const nl = this.litterLayer.setTrees(lt, { objectR: objR, wind: this.wind, cam: { x: ce, y: this.last.y ?? 0, z: -cn } });
+    Object.assign(this.stats, { fruit: nf, litterObjects: nl.objects, litterDiscs: nl.discs });
+    if (this.stats.tiers) this.stats.tiers.ground = { ...this.stats.tiers.ground, fruit: nf, litterObjects: nl.objects, litterDiscs: nl.discs };
+  }
+
+  // the record FruitLayer / LitterLayer take for tree i of patch T (same transform as its near mesh)
+  groundRecord(T, i, doy = this.doy, shift = this.shift, year = this.year) {
+    const sp = this.byId.get(T.sp[i]);
+    if (!sp) return null;
+    const F = FORMS[sp.form], id = T.id[i], u = (id % 10007) / 10007;
+    const aniso = 0.9 + 0.2 * ((id >>> 12) % 101) / 100, sxz = T.cr[i] / F.crown;
+    const fall = [0.55, 0.4, 0.22];
+    const sh = sp.fall_colors || sp.colors?.fall;
+    const fc = Array.isArray(sh) ? sh[id % sh.length] : (typeof sh === 'string' ? sh : null);
+    const hx = (h) => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
+    return { sp, seed: hash32(sp.id, 0, id % NV[0], 2027), id, x: T.e[i], y: this.ground(T.g[i]) - 0.1, z: -T.nn[i], h: T.h[i],
+      sx: sxz * aniso, sz: sxz / aniso, rot: ((id >>> 3) % 6283) / 1000, r: T.cr[i], flex: speciesTraits(sp).flex ?? 1,
+      repro: reproState(sp, doy, { year, shift, u, elevM: T.g[i] }), litter: leafLitter(sp, doy, { shift, u }),
+      fall: fc ? hx(fc) : fall };
+  }
+
+  /**
+   * Tree litter on the ground over an area, for a ground material (AvioWeave Surfaces' setLitter) or your own scatter.
+   * area: { x0, z0, x1, z1 } in scene x / z (default: 400 m around the last camera position); date: 'YYYY-MM-DD' / Date
+   * (default the forest's date); opts: { cell: m per pixel (default 1, at most 512 x 512 pixels), objects: true
+   * (instance lists of fallen seeds / nuts / cones), maxObjects: 20000 }.
+   * Returns { bounds: [x0, z0, x1, z1], width, height, data: Uint8Array RGBA (rgb litter color sRGB, a density 0..255,
+   * row 0 at z0), color (average sRGB hex), density (average 0..1), objects: [{ species, type, shape, x, y, z, rot, scale,
+   * color }], date, doy }. Leaf litter spreads over each crown footprint x 1.35; the color mixes the fresh fall color
+   * into aged brown.
+   */
+  groundLitter(area, date, opts = {}) {
+    const a = area || { x0: this.last.e - 200, z0: -this.last.n - 200, x1: this.last.e + 200, z1: -this.last.n + 200 };
+    let doy = this.doy, year = this.year;
+    if (date) { const d = date instanceof Date ? date : parseDate(date); doy = dayOfYear(d); year = this.yearOpt ?? d.getFullYear(); }
+    let cell = opts.cell || 1;
+    const Wm = a.x1 - a.x0, Hm = a.z1 - a.z0;
+    cell = Math.max(cell, Wm / 512, Hm / 512);
+    const w = Math.max(1, Math.ceil(Wm / cell)), h = Math.max(1, Math.ceil(Hm / cell));
+    const dens = new Float32Array(w * h), col = new Float32Array(w * h * 3);
+    const objects = [], maxObj = opts.maxObjects ?? 20000;
+    for (const T of this.patches.values()) {
+      for (let i = 0; i < T.n; i++) {
+        if (T.fl[i] & F_FILL) continue;
+        const x = T.e[i], z = -T.nn[i], r = T.cr[i] * 1.35;
+        if (x + r < a.x0 || x - r > a.x1 || z + r < a.z0 || z - r > a.z1) continue;
+        const rec = this.groundRecord(T, i, doy, this.shift, year);
+        if (!rec) continue;
+        const L = rec.litter, brown = [0.42, 0.32, 0.2], f = rec.fall, k = L.fresh;
+        const c = [brown[0] + (f[0] - brown[0]) * k, brown[1] + (f[1] - brown[1]) * k, brown[2] + (f[2] - brown[2]) * k];
+        const cx0 = Math.max(0, Math.floor((x - r - a.x0) / cell)), cx1 = Math.min(w - 1, Math.floor((x + r - a.x0) / cell));
+        const cz0 = Math.max(0, Math.floor((z - r - a.z0) / cell)), cz1 = Math.min(h - 1, Math.floor((z + r - a.z0) / cell));
+        for (let cz = cz0; cz <= cz1; cz++) for (let cx = cx0; cx <= cx1; cx++) {
+          const px = a.x0 + (cx + 0.5) * cell, pz = a.z0 + (cz + 0.5) * cell, q = Math.hypot(px - x, pz - z) / r;
+          if (q >= 1) continue;
+          const v = L.density * (1 - Math.max(0, (q - 0.55) / 0.45) ** 2), j = cz * w + cx;
+          const nd = 1 - (1 - dens[j]) * (1 - v);
+          const wgt = nd > 0 ? v / Math.max(1e-6, dens[j] + v) : 0;
+          col[j * 3] += (c[0] - col[j * 3]) * wgt; col[j * 3 + 1] += (c[1] - col[j * 3 + 1]) * wgt; col[j * 3 + 2] += (c[2] - col[j * 3 + 2]) * wgt;
+          dens[j] = nd;
+        }
+        if (opts.objects !== false && rec.repro && rec.repro.ground > 0.01 && objects.length < maxObj) {
+          // same scatter as LitterLayer, as a list
+          for (const ob of litterScatter(rec, this.wind)) if (ob.x >= a.x0 && ob.x <= a.x1 && ob.z >= a.z0 && ob.z <= a.z1) objects.push(ob);
+        }
+      }
+    }
+    const data = new Uint8Array(w * h * 4);
+    let sd = 0, sr = 0, sg = 0, sb = 0;
+    for (let j = 0; j < w * h; j++) {
+      const d = dens[j];
+      data[j * 4] = Math.round(col[j * 3] * 255); data[j * 4 + 1] = Math.round(col[j * 3 + 1] * 255); data[j * 4 + 2] = Math.round(col[j * 3 + 2] * 255); data[j * 4 + 3] = Math.round(d * 255);
+      sd += d; sr += col[j * 3] * d; sg += col[j * 3 + 1] * d; sb += col[j * 3 + 2] * d;
+    }
+    const hex = (v) => Math.round(Math.min(1, v) * 255).toString(16).padStart(2, '0');
+    return { bounds: [a.x0, a.z0, a.x0 + w * cell, a.z0 + h * cell], width: w, height: h, cell, data,
+      color: sd > 0 ? '#' + hex(sr / sd) + hex(sg / sd) + hex(sb / sd) : '#6b5233', density: sd / (w * h), objects, doy, date: date || this.date };
   }
 
   // species / phase of trees near a point (debug + tests)
@@ -604,6 +738,7 @@ export class Forest {
   }
 
   dispose() {
+    if (this.fruitLayer) { this.fruitLayer.dispose(); this.litterLayer.dispose(); }
     for (const im of this.meshes.values()) { this.group.remove(im); im.geometry.dispose(); im.dispose(); }
     this.meshes.clear();
     for (const g of this.geos.values()) g.dispose();

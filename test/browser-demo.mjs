@@ -32,7 +32,7 @@ console.log('renderer:', meta.gpu);
 
 const fails = [];
 const set = (s, look) => page.evaluate(([s, look]) => {
-  window.demo.set({ night: false, lights: false, seed: 0, look: 'natural', light: 'noon', wind: 'beaufort-0', speed: 0, region: 'virginia', ...s });
+  window.demo.set({ night: false, lights: false, seed: 0, look: 'natural', light: 'noon', wind: 'beaufort-0', speed: 0, region: 'virginia', doy: 0, zone: '7a', ...s });
   if (look) window.demo.look(look[0], look[1]);
   window.demo.render(0.05); window.demo.render(0.05);
   return { ...window.demo.info(), px: window.demo.treePixels() };
@@ -84,6 +84,31 @@ for (const [w, speed] of [['beaufort-4', 6.9], ['beaufort-9', 22.6], ['hurricane
   if (info.px.share < 0.01) fails.push(`forest wind ${w}: blank`);
   if (speed > 20 && !(info.particles > 0)) fails.push(`forest wind ${w}: no storm particles`);
   if (speed > 25 && !(info.strip > 0)) fails.push(`forest wind ${w}: no leaf stripping`);
+}
+// v0.3.0: the reproductive year of a few species, every stage close up and at the ground; groundLitter in fall
+for (const [sp, days] of [['dogwood', [60, 108, 180, 285, 330]], ['white_oak', [110, 250, 290, 320]], ['red_maple', [70, 105, 125]], ['virginia_pine', [110, 200, 300]], ['sabal_palm', [215, 320]]]) {
+  for (const doy of days) for (const closeup of ['branch', 'ground']) {
+    const info = await page.evaluate(([sp, doy, closeup]) => {
+      window.demo.set({ view: 'cycle', species: sp, doy, closeup, look: 'natural', zone: '7a', year: 2027, wind: 'beaufort-0', speed: 0 });
+      for (let i = 0; i < 6; i++) window.demo.render(0.1);
+      return { stage: window.demo.reproState(sp, doy).stage, fruit: window.demo.fruitLayer.count, fallen: window.demo.litterLayer.objects, cover: window.demo.coverage().share };
+    }, [sp, doy, closeup]);
+    if (info.cover < 0.05) fails.push(`cycle ${sp} ${doy} ${closeup}: blank`);
+    if (closeup === 'branch') console.log('cycle', sp, doy, info.stage, 'fruit', info.fruit, 'fallen', info.fallen);
+  }
+}
+{
+  const g = await page.evaluate(() => {
+    window.demo.set({ view: 'forest', season: 'fall', doy: 320, look: 'natural', region: 'virginia', zone: '7a' });
+    for (let i = 0; i < 5; i++) window.demo.render(0.1);
+    const r = window.demo.forest.groundLitter({ x0: -100, z0: -100, x1: 100, z1: 100 });
+    const s = window.demo.forest.groundLitter({ x0: -100, z0: -100, x1: 100, z1: 100 }, '2027-07-01');
+    return { w: r.width, h: r.height, density: r.density, color: r.color, objects: r.objects.length, summer: s.density, bytes: r.data.length };
+  });
+  console.log('groundLitter Nov 16', JSON.stringify(g));
+  if (!(g.w === 200 && g.h === 200 && g.bytes === 160000)) fails.push('groundLitter: size');
+  if (!(g.density > 0.05 && g.density > g.summer)) fails.push('groundLitter: density');
+  if (!(g.objects > 0)) fails.push('groundLitter: no fallen objects');
 }
 await shot('gallery-summer', { view: 'gallery', season: 'summer' });
 await shot('gallery-fall', { view: 'gallery', season: 'fall' });

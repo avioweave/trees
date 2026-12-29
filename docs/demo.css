@@ -24,3 +24,7 @@ canvas { display: block; width: 100%; height: 100%; outline: none; }
 @media (max-width: 700px) { .bar { font-size: 12px; } }
 .classic .bar .nat { display: none; }
 .bar #wind { max-width: 200px; }
+
+canvas.chart { position: fixed; left: 10px; top: 44px; width: 360px; height: 130px; border-radius: 6px; pointer-events: none; z-index: 2; }
+canvas.chart[hidden] { display: none; }
+#play { padding: 0 6px; }

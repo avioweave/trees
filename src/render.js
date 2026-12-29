@@ -345,14 +345,15 @@ export function makeNaturalTreeMaterial(atlas, wind = null) {
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.95, 1.0), clamp(vSnow * 1.1, 0.0, 0.8));`)
       .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
         #ifdef DOUBLE_SIDED
-          normal *= faceDirection;
+          // leaf cards keep one (crown-outward) normal on both faces; bark keeps three's per-face normal
+          if (vTL.x > 0.5) normal *= faceDirection;
         #endif`)
       .replace('#include <lights_lambert_fragment>', `#include <lights_lambert_fragment>
         tLeaf = vTL.x; tThin = vTL.y; tSheen = vTL.z; tAO = vTL.w; tCrownP = vCrownP; tCrownR = vCrownRK.xy; tKappa = vCrownRK.z;`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         ${LEAF_SKY_TRANSMISSION}`);
   };
-  m.customProgramCacheKey = () => 'avioweave-trees-natural-v1' + (wind ? '-wind' : '');
+  m.customProgramCacheKey = () => 'avioweave-trees-natural-v2' + (wind ? '-wind' : '');
   return m;
 }
 

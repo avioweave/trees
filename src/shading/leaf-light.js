@@ -37,9 +37,9 @@ export const LEAF_LIGHT_PARS = `
       const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in LambertMaterial material, inout ReflectedLight reflectedLight) {
     vec3 L = directLight.direction;
     // light scattered inside the crown never lets it go fully dark
-    float vis = max(treeLightVis(L), mix(0.22, 0.1, tLeaf));
+    float vis = max(treeLightVis(L), mix(0.3, 0.1, tLeaf));
     float ndl = dot(geometryNormal, L);
-    float wrap = mix(0.35, 0.5, tLeaf);
+    float wrap = mix(0.5, 0.5, tLeaf);
     float diff = clamp((ndl + wrap) / (1.0 + wrap), 0.0, 1.0);
     vec3 irr = directLight.color * vis;
     reflectedLight.directDiffuse += irr * diff * BRDF_Lambert(material.diffuseColor);
@@ -54,7 +54,9 @@ export const LEAF_LIGHT_PARS = `
   }
   void RE_IndirectDiffuse_Tree(const in vec3 irradiance, const in vec3 geometryPosition, const in vec3 geometryNormal,
       const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in LambertMaterial material, inout ReflectedLight reflectedLight) {
-    reflectedLight.indirectDiffuse += irradiance * tAO * BRDF_Lambert(material.diffuseColor);
+    // wood: light bounced off the ground and the crown keeps trunks from going black in the shade
+    float ao = mix(max(tAO, 1.0) * 1.15, tAO, tLeaf);
+    reflectedLight.indirectDiffuse += irradiance * ao * BRDF_Lambert(material.diffuseColor);
     // diffuse sky light reaching the far side of a leaf comes through it too
     reflectedLight.indirectDiffuse += irradiance * tLeaf * tThin * 0.4 * tAO * BRDF_Lambert(treeTransTint(material.diffuseColor));
   }

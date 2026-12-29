@@ -16,12 +16,12 @@
 export const DETAIL_TIERS = ['ground', 'near', 'mid', 'far', 'aerial'];
 
 // quality presets: TREE_DETAIL key, far radius, particle emitter radius and count scale, wind layer fade distances,
-// fruit / litter object radii (used from v0.3)
+// fruit / fallen-object radii and the leaf-carpet radius (v0.3)
 export const QUALITY = {
-  low: { detail: 'low', radius: 1200, particles: 0, particleRadius: 0, flutter: 25, branch: 80, fruit: 0, litter: 0, ground: 10 },
-  medium: { detail: 'medium', radius: 1500, particles: 0.5, particleRadius: 60, flutter: 40, branch: 150, fruit: 25, litter: 25, ground: 12 },
-  high: { detail: 'high', radius: 1800, particles: 1, particleRadius: 90, flutter: 60, branch: 220, fruit: 40, litter: 40, ground: 15 },
-  ultra: { detail: 'high', radius: 2400, particles: 1.5, particleRadius: 120, flutter: 90, branch: 320, fruit: 60, litter: 60, ground: 20 },
+  low: { detail: 'low', radius: 1200, particles: 0, particleRadius: 0, flutter: 25, branch: 80, fruit: 0, litter: 0, carpet: 0, ground: 10 },
+  medium: { detail: 'medium', radius: 1500, particles: 0.5, particleRadius: 60, flutter: 40, branch: 150, fruit: 25, litter: 25, carpet: 80, ground: 12 },
+  high: { detail: 'high', radius: 1800, particles: 1, particleRadius: 90, flutter: 60, branch: 220, fruit: 40, litter: 40, carpet: 120, ground: 15 },
+  ultra: { detail: 'high', radius: 2400, particles: 1.5, particleRadius: 120, flutter: 90, branch: 320, fruit: 60, litter: 60, carpet: 160, ground: 20 },
 };
 export const QUALITY_DEFAULT = 'high';
 export function qualityPreset(name) { return QUALITY[name] || QUALITY[QUALITY_DEFAULT]; }

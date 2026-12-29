@@ -248,3 +248,36 @@ setters. `test/parity.test.mjs` checks skeletons, seasons, meshes, shaders, plan
 checkout; `test/browser-parity.mjs` checks that both forests fill every instanced mesh identically for the same
 trees, date and camera. That holds in `look: 'classic'` (and the classic species table), which is the library's
 v0.1.0 output exactly; the default `look: 'natural'` and the added species and forms are new behavior on top.
+
+## Reproduction, falling fruit and ground litter (v0.3.0)
+
+`src/reproduction.json` gives each species a flower window (kind: showy, catkin, pollen cone, inconspicuous; color),
+a fruit type (acorn, hickory, walnut, beechnut, samara, aggregate, cone, strobile, berry, drupe, pome, ball, gumball,
+pod, capsule, follicle) with its size, unripe and ripe colors, set / ripe / drop days, how much stays on the tree and
+until when (sweetgum balls, holly berries, Virginia pine cones for years), whether the crop takes two years (red-oak
+group acorns, pine cones: first-year conelets and acorns show on the tree over winter), the years between good crops,
+and how it is dispersed. Sources and estimates per species are in docs/SOURCES.md.
+
+`reproState()` evaluates a day: the date moves to the reference calendar (`climate.js`), a per-tree jitter of
++-4 days and the tree's elevation are applied, then each crop still around (this year's, last year's, older persistent
+cones) adds its share on the tree (grown by a smoothstep from set to ripe, colored from unripe to ripe, minus the
+share dropped so far) and its share on the ground (every earlier drop decaying exponentially over the type's ground
+days, memoized per species and day). The year's crop comes from `mastCrop()`: a seeded heavy year with probability
+1 / mean interval, never two heavy years in a row for species with 2+ year intervals, light years at 2-45 %; each
+tree scales it by 0.6-1.4 so some trees always bear more (Silvics notes both).
+
+Drawing it (natural look, camera-local, rebuilt with the forest):
+
+* **On the tree** (`FruitLayer`, within `QUALITY.fruit` m): instances per shape on the near skeleton's leaf-cluster
+  points, so fruit hangs where the leaves are; counts follow the crop share; the trunk bend of the wind moves them.
+* **Falling** (`FallingParticles` via `particleEmitters()`): petals while showy flowers fade, the fruit's particle
+  kind at its drop rate (samaras spin, nuts and cones fall and bounce, cottonwood / sycamore / birch seeds float as
+  fluff), plus storm knock-down above Beaufort 6.
+* **On the ground** (`LitterLayer`): one dithered disc per crown (within `QUALITY.carpet` m) whose leaves appear as
+  `leafLitter()` density rises: this fall's drop plus earlier falls decaying with the species' k (oak and beech
+  slowly, maples fast, a steady needle bed under conifers), fresh fall color browning over six weeks; and the fallen
+  objects (within `QUALITY.litter` m, thinning with distance, low-poly) scattered by a kernel: gravity-dispersed
+  fruit within the crown and a thin tail beyond, wind-dispersed seeds out to several crown radii and drifting
+  downwind. `groundLitter()` rasterizes the same carpets into a color / density map and lists the objects, for a
+  ground material.
+

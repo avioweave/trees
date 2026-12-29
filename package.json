@@ -1,7 +1,7 @@
 {
   "name": "@avioweave/trees",
-  "version": "0.2.0",
-  "description": "AvioWeave Trees: procedural three.js trees for 43 eastern and southern North American species (palms and southern pines included), with real branches and leaf cards, sunlight through the leaves, wind from calm to hurricane with falling leaves and storm debris, a full year of seasons, near / mid / far levels of detail with baked impostors, detail tiers, location seeds, an instanced forest renderer and holiday lights. Part of the AvioWeave family.",
+  "version": "0.3.0",
+  "description": "AvioWeave Trees: procedural three.js trees for 43 eastern and southern North American species (palms and southern pines included), with real branches and leaf cards, sunlight through the leaves, wind from calm to hurricane, a full reproductive year (blossoms, seeds, nuts and cones on the twigs, falling, and on the ground with a leaf-litter carpet) shifted by climate zone, near / mid / far levels of detail with baked impostors, detail tiers, location seeds, an instanced forest renderer and holiday lights. Part of the AvioWeave family.",
   "type": "module",
   "main": "src/index.js",
   "exports": {
@@ -9,7 +9,8 @@
     "./species.json": "./src/species.json",
     "./package.json": "./package.json",
     "./species-added.json": "./src/species-added.json",
-    "./traits.json": "./src/traits.json"
+    "./traits.json": "./src/traits.json",
+    "./reproduction.json": "./src/reproduction.json"
   },
   "files": [
     "src/",
@@ -40,7 +41,9 @@
     "seasons",
     "flight-simulator",
     "wind",
-    "translucency"
+    "translucency",
+    "seeds",
+    "leaf-litter"
   ],
   "author": "Lewis Moten",
   "license": "MIT",

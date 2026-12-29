@@ -5,7 +5,7 @@ import {
   VERSION, SPECIES, SPECIES_TABLE, SEASONS, FORMS, TreeKit, Forest, makePatch, FLAGS, HolidayLights, LIGHT_SPECIES,
   propertyStyle, simplePlan, simpleGeometries, makeLeafMaterial, makeBareMaterial, branchTexture, treeInstanceState,
   mulberry32, hash32, holidaySeason, dayOfYear, phaseName, CLASSIC_SPECIES_TABLE, Wind, WIND_PRESETS, beaufortForce,
-  FallingParticles,
+  FallingParticles, climateShift, referenceDay, reproState, reproTimeline, leafLitter, FruitLayer, LitterLayer, speciesTraits,
 } from '../src/index.js';
 
 const $ = (id) => document.getElementById(id);
@@ -47,7 +47,8 @@ const dateOf = (doy) => new Date(YEAR, 0, doy);
 
 // ------------------------------------------------------------------ state
 const state = { view: 'gallery', species: 'red_maple', season: 'summer', seed: 0, lod: 'near', mode: 'procedural', night: false, lights: false,
-  look: 'natural', light: 'noon', wind: 'beaufort-0', speed: 0, region: 'virginia', particles: true, quality: 'high' };
+  look: 'natural', light: 'noon', wind: 'beaufort-0', speed: 0, region: 'virginia', particles: true, quality: 'high',
+  doy: 0, zone: '7a', closeup: 'branch', year: 2027 };      // doy 0 = the season's day; zone: USDA hardiness zone (climate shift)
 // the camera lives in the hash too (cam=o,x,y,z,tx,ty,tz orbit | f,x,y,z,yaw,pitch fly), so a reload or a shared link
 // restores the view; changing the seed (or season, level, ...) keeps the camera where it is
 let pendingCam = null;
@@ -72,13 +73,19 @@ const saveHash = () => { history.replaceState(null, '', '#' + toHash()); hashDue
 for (const s of SPECIES) $('species').append(new Option(`${s.common}`, s.key));
 for (const p of WIND_PRESETS) $('wind').append(new Option(p.label.replace('Beaufort ', 'Bft '), p.key));
 for (const s of DSEASONS) $('season').append(new Option(s.label, s.key));
-const season = () => DSEASONS.find((s) => s.key === state.season) || DSEASONS[2];
+const season = () => state.doy > 0 ? { key: 'date', label: dateOf(state.doy).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), doy: state.doy, snow: false }
+  : DSEASONS.find((s) => s.key === state.season) || DSEASONS[2];
+// the climate (natural look): local dates move against the reference calendar (zone 7a, northern Virginia)
+const cropYear = () => state.year || YEAR;
+const shift = () => state.look === 'natural' && state.zone !== '7a' ? climateShift({ zone: state.zone }) : null;
+const phenoDay = (doy) => { const sh = shift(); return sh ? Math.round(referenceDay(doy, sh)) : doy; };
 
 // ------------------------------------------------------------------ helpers
 function label(text, pos) { labels.push({ text, pos: pos.clone(), el: null }); }
 // falling-particle emitters of the trees a single-tree view shows (the forest view asks the Forest)
 let viewEmitters = [];
-function treeEmitter(sp, x, z, H, W, doy) {
+function treeEmitter(sp, x, z, H, W, localDoy) {
+  const doy = phenoDay(localDoy);
   const F = FORMS[sp.form], y0 = F.y0 ?? (F.start ? F.start[0] : 0.3);
   const a = treeInstanceState(sp, { dayOfYear: doy - 2, height: H }).state, b = treeInstanceState(sp, { dayOfYear: doy + 2, height: H }).state;
   const st = treeInstanceState(sp, { dayOfYear: doy, height: H });
@@ -88,6 +95,54 @@ function treeEmitter(sp, x, z, H, W, doy) {
   viewEmitters.push({ x, y: 0, z, r: W * 0.85, h: H * (y0 + 1) / 2, hh: H * (1 - y0) / 2 * 0.8,
     color: [0, 1, 2].map((i) => st.iSummer[i] + (st.iLeaf[i] - st.iSummer[i]) * turn),
     rates: { leaf: (evergreen ? 0 : Math.min(1, Math.max(0, (b.drop - a.drop) / 4) * 12)) + storm * cover * (evergreen ? 0.2 : 1), debris: Math.min(1, Math.max(0, (U - 17) / 23)) } });
+  // blossoms and fruit falling (reproduction.js), with their own colors
+  const rs = state.look === 'natural' ? reproState(sp, localDoy, { year: cropYear(), shift: shift(), u: 0.5 }) : null;
+  if (rs) {
+    const e = viewEmitters[viewEmitters.length - 1], L = (c) => c.map((v) => Math.pow(v, 2.2));
+    e.colors = {};
+    if (rs.petalRate > 0) { e.rates.petal = Math.min(1, rs.petalRate * 6); e.colors.petal = L(rs.flowerColor); }
+    const fr = Math.min(1, rs.dropRate * 25 + storm * Math.min(1, rs.fruit) * 0.5);
+    if (fr > 0.003 && rs.particle) { e.rates[rs.particle] = (e.rates[rs.particle] || 0) + fr; e.colors[rs.particle] = L(rs.color); }
+    if (rs.fluff && fr > 0.003) { e.rates.seedfluff = Math.min(1, fr * 1.5); e.colors.seedfluff = [0.85, 0.83, 0.78]; }
+  }
+}
+// fruit on the twigs and litter under a single tree (the forest view's Forest does this itself)
+const fruitLayer = new FruitLayer({ wind }), litterLayer = new LitterLayer();
+fruitLayer.group.userData.shared = true; litterLayer.group.userData.shared = true;
+const hexRgb01 = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+function treeRecord(sp, x, z, H, seed) {
+  const F = FORMS[sp.form], fall = Array.isArray(sp.colors?.fall) ? sp.colors.fall[0] : sp.colors?.fall;
+  return { sp, seed: hash32(sp.id, 0, seed, 2027), id: 1000 + seed, x, y: 0, z, h: H, sx: H, sz: H, rot: 0, r: H * F.crown,
+    flex: speciesTraits(sp).flex ?? 1, repro: reproState(sp, season().doy, { year: cropYear(), shift: shift(), u: 0.5 }),
+    litter: leafLitter(sp, season().doy, { shift: shift(), u: 0.5 }), fall: fall ? hexRgb01(fall) : [0.55, 0.4, 0.22] };
+}
+function groundLayers(recs) {
+  const on = state.look === 'natural';
+  fruitLayer.setTrees(on ? recs : []);
+  litterLayer.setTrees(on ? recs : [], { objectR: 60, wind });
+  content.add(fruitLayer.group, litterLayer.group);
+}
+// timeline chart of the species' year (reproduction.js): blossoms, fruit on the tree, on the ground, leaf litter
+function drawChart(sp) {
+  const cv = $('chart'), show = state.look === 'natural' && ['cycle', 'tree'].includes(state.view);
+  cv.hidden = !show;
+  if (!show) return;
+  const g = cv.getContext('2d'), W = cv.width, H = cv.height, pad = 22;
+  const rows = reproTimeline(sp, { year: cropYear(), shift: shift(), u: 0.5 });
+  g.clearRect(0, 0, W, H);
+  g.fillStyle = 'rgba(20,28,36,0.78)'; g.fillRect(0, 0, W, H);
+  g.font = '11px system-ui, sans-serif'; g.fillStyle = '#cfd8e0';
+  const X = (d) => pad + (d - 1) / 364 * (W - pad - 8), Y = (v) => H - 16 - Math.min(1, v) * (H - 40);
+  ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'].forEach((m, i) => g.fillText(m, X(i * 30.4 + 12), H - 4));
+  const fc = 'rgb(' + reproState(sp, 1).flowerColor.map((v) => Math.round(v * 255)).join(',') + ')';
+  const line = (key, color, scale = 1) => { g.strokeStyle = color; g.lineWidth = 2; g.beginPath(); rows.forEach((r, i) => { const y = Y(r[key] * scale); i ? g.lineTo(X(r.doy), y) : g.moveTo(X(r.doy), y); }); g.stroke(); };
+  line('litter', '#8a6a42'); line('flower', fc); line('fruit', '#e0b040'); line('ground', '#c86a3a');
+  const d = season().doy;
+  g.strokeStyle = '#fff'; g.lineWidth = 1; g.beginPath(); g.moveTo(X(d), 14); g.lineTo(X(d), H - 16); g.stroke();
+  const st = reproState(sp, d, { year: cropYear(), shift: shift(), u: 0.5 });
+  g.fillStyle = '#fff'; g.fillText(`${sp.common} · ${season().label} · ${st.stage}`, 6, 12);
+  const keys = [['blossoms', fc], ['fruit on tree', '#e0b040'], ['on ground', '#c86a3a'], ['leaf litter', '#8a6a42']];
+  keys.forEach(([k, c], i) => { g.fillStyle = c; g.fillRect(W - 92, 20 + i * 13, 8, 8); g.fillStyle = '#cfd8e0'; g.fillText(k, W - 80, 28 + i * 13); });
 }
 function refreshEmitters() {
   const list = state.view === 'forest' && forest && forest.natural ? forest.particleEmitters(camera, 90, 160) : viewEmitters;
@@ -122,7 +177,7 @@ function lightTrees(list) {
   lights.rebuild(list.map((t, i) => ({ e: t.x, n: -t.z, y: t.y, h: t.h, cr: t.cr, id: (t.id >>> 0) % 85 === 0 ? t.id + 1 : t.id, propKey: decoratingProp(1 + i * 31) })), YEAR);
   lights.points.visible = lights.count > 0;
 }
-const treeOpts = (sp, extra = {}) => ({ species: sp.key, seed: state.seed, dayOfYear: season().doy, snow: !!season().snow, u: 0.5, ...extra });
+const treeOpts = (sp, extra = {}) => ({ species: sp.key, seed: state.seed, dayOfYear: phenoDay(season().doy), snow: !!season().snow, u: 0.5, ...extra });
 
 // the simple-mode archetype of a tree (same plan, geometry and materials as Forest mode 'simple')
 let simpleGeo = null, simpleLeaf = null, simpleBare = null;
@@ -233,17 +288,50 @@ const VIEWS = {
     const t = L.startsWith('impostor') ? kit().impostor(treeOpts(sp, { height: H, level: L.slice(9) })) : kit().tree(treeOpts(sp, { height: H, lod: L }));
     content.add(t);
     treeEmitter(sp, 0, 0, H, H * FORMS[sp.form].crown, season().doy);
+    if (L === 'near') groundLayers([treeRecord(sp, 0, 0, H, state.seed)]);
     if (state.lights && LIGHT_SPECIES.has(sp.key)) lightTrees([{ x: 0, y: 0, z: 0, h: Math.min(H, 17), cr: H * FORMS[sp.form].crown, id: 12 }]);
     const st = treeInstanceState(sp, { dayOfYear: season().doy, height: H }).state;
     label(`${sp.common} (${sp.latin}) · ${phaseName(st, sp)}`, new THREE.Vector3(0, -1, H * 0.4));
     setGround(1400, false);
     return { pos: [H * 0.9, H * 0.55, H * 1.6], target: [0, H * 0.45, 0] };
   },
+  // one species through its reproductive year: bud -> flower -> fruit -> drop, close up on a branch, the whole tree,
+  // or the ground at its base (date slider / play)
+  cycle() {
+    const sp = allSpecies().find((s) => s.key === state.species) || allSpecies()[0];
+    const H = (sp.height_m[0] + sp.height_m[1]) / 2 * 0.7, r = H * FORMS[sp.form].crown;
+    const t = kit().tree(treeOpts(sp, { height: H, lod: 'near' }));
+    content.add(t);
+    treeEmitter(sp, 0, 0, H, r, season().doy);
+    const rec = treeRecord(sp, 0, 0, H, state.seed);
+    groundLayers([rec]);
+    const st = reproState(sp, season().doy, { year: cropYear(), shift: shift(), u: 0.5 });
+    label(`${sp.common} (${sp.latin}) · ${st ? st.stage : ''}`, new THREE.Vector3(0, -1, r + 2));
+    setGround(1400, false);
+    // the branch: the leaf-cluster point farthest out toward +x at mid crown
+    const pts = fruitLayer.skeleton(sp, rec.seed);
+    let best = pts[0] || [0.3, 0.6, 0];
+    for (const p of pts) if (p[1] > 0.4 && p[1] < 0.8 && p[0] - Math.abs(p[2]) * 0.5 > best[0] - Math.abs(best[2]) * 0.5) best = p;
+    const bx = best[0] * H, by = best[1] * H, bz = best[2] * H;
+    // the ground: look down at the fallen fruit / litter half way out under the crown
+    if (state.closeup === 'ground') return { pos: [r * 0.5 + 0.45, 0.5, 0.4], target: [r * 0.5, 0, 0] };
+    if (state.closeup === 'tree') return { pos: [H * 0.9, H * 0.55, H * 1.6], target: [0, H * 0.45, 0] };
+    // the branch: a fruit on the outside of the crown if there is one (else the outermost leaf cluster)
+    let tgt = [bx, by, bz], bestX = -1e9;
+    const m = new THREE.Matrix4(), v = new THREE.Vector3();
+    for (const im of fruitLayer.group.children) for (let j = 0; j < im.count; j++) {
+      im.getMatrixAt(j, m); v.setFromMatrixPosition(m);
+      if (v.y > H * 0.3 && v.x - Math.abs(v.z) * 0.6 > bestX) { bestX = v.x - Math.abs(v.z) * 0.6; tgt = [v.x, v.y, v.z]; }
+    }
+    return { pos: [tgt[0] + 0.5, tgt[1] - 0.08, tgt[2] + 0.35], target: tgt };
+  },
   forest() {
     const fk = state.look + ':' + state.region;
     if (forest && forest.userData !== fk) { forest.dispose(); forest = null; }
     if (!forest) { forest = new Forest({ renderer, ground: (g) => g, mode: state.mode, quality: state.quality, look: state.look, wind: state.look === 'natural' ? wind : undefined }); forest.userData = fk; }
     if (forest.quality !== state.quality) forest.setQuality(state.quality);
+    forest.setClimate(state.zone !== '7a' ? { zone: state.zone } : null);
+    forest.setYear(state.year);
     forest.setMode(state.mode);
     forest.setSnow(!!season().snow);
     forest.setDate(dateOf(season().doy));
@@ -386,9 +474,11 @@ let fitted = null;
 function build() {
   for (const el of document.querySelectorAll('[data-for]')) el.hidden = !el.dataset.for.split(' ').includes(state.view);
   // holiday lights only make sense in the holiday season: switching them on jumps to Dec 20
-  if (state.lights && !holidaySeason(dateOf(season().doy)) && ['gallery', 'tree', 'forest'].includes(state.view)) state.season = 'holiday';
+  if (state.lights && !holidaySeason(dateOf(season().doy)) && ['gallery', 'tree', 'forest'].includes(state.view)) { state.season = 'holiday'; state.doy = 0; }
   if (!allSpecies().some((s) => s.key === state.species)) state.species = 'red_maple';
-  for (const k of ['view', 'species', 'season', 'lod', 'mode', 'look', 'light', 'wind', 'region', 'quality']) $(k).value = state[k];
+  for (const k of ['view', 'species', 'season', 'lod', 'mode', 'look', 'light', 'wind', 'region', 'quality', 'zone', 'closeup']) $(k).value = state[k];
+  $('doy').value = season().doy; $('doyOut').textContent = season().label; $('year').value = state.year;
+  if (state.doy > 0) $('season').value = '';
   for (const o of $('species').options) o.hidden = !allSpecies().some((s) => s.key === o.value);
   $('speed').value = state.speed; $('speedOut').textContent = `${state.speed} m/s · Beaufort ${beaufortForce(state.speed)}`;
   $('particles').checked = state.particles;
@@ -400,7 +490,7 @@ function build() {
   clearContent();
   const cam = VIEWS[state.view]?.() || VIEWS.gallery();
   fly.enabled = !!cam.fly; controls.enabled = !cam.fly;
-  const fitKey = state.view + (['seasons', 'lods', 'tree'].includes(state.view) ? ':' + state.species : '');
+  const fitKey = state.view + (['seasons', 'lods', 'tree', 'cycle'].includes(state.view) ? ':' + state.species : '') + (state.view === 'cycle' ? ':' + state.closeup : '');
   if (pendingCam && pendingCam[0] === (cam.fly ? 'f' : 'o')) {
     const c = pendingCam;
     if (cam.fly) { camera.position.set(c[1], c[2], c[3]); fly.yaw = c[4]; fly.pitch = c[5]; fly.apply(); }
@@ -416,10 +506,16 @@ function build() {
   applyLook();
   saveHash();
   refreshEmitters();
+  drawChart(allSpecies().find((s) => s.key === state.species) || allSpecies()[0]);
   dirty = true;
 }
 // keep the camera in the link as it moves (throttled)
 controls.addEventListener('change', () => { hashDue ||= performance.now() + 400; });
+for (const k of ['zone', 'closeup']) $(k).addEventListener('change', () => { state[k] = $(k).value; build(); });
+$('year').addEventListener('change', () => { state.year = +$('year').value; build(); });
+$('doy').addEventListener('input', () => { state.doy = Math.max(1, +$('doy').value); build(); });
+let playing = false, playAcc = 0;
+$('play').addEventListener('click', () => { playing = !playing; $('play').textContent = playing ? '⏸' : '▶'; if (playing && !state.doy) state.doy = season().doy; });
 for (const k of ['look', 'region', 'quality']) $(k).addEventListener('change', () => { state[k] = $(k).value; build(); });
 $('light').addEventListener('change', () => { state.light = $('light').value; applyLook(); saveHash(); });
 $('wind').addEventListener('change', () => {
@@ -429,7 +525,7 @@ $('wind').addEventListener('change', () => {
 });
 $('speed').addEventListener('input', () => { state.speed = +$('speed').value; state.wind = 'custom'; build(); });
 $('particles').addEventListener('change', () => { state.particles = $('particles').checked; refreshEmitters(); saveHash(); });
-for (const k of ['view', 'species', 'season', 'lod', 'mode']) $(k).addEventListener('change', () => { state[k] = $(k).value; if (k === 'season' && state.season !== 'holiday') state.lights = state.lights && holidaySeason(dateOf(season().doy)); build(); });
+for (const k of ['view', 'species', 'season', 'lod', 'mode']) $(k).addEventListener('change', () => { state[k] = $(k).value; if (k === 'season') state.doy = 0; if (k === 'season' && state.season !== 'holiday') state.lights = state.lights && holidaySeason(dateOf(season().doy)); build(); });
 $('seed').addEventListener('input', () => { state.seed = +$('seed').value; build(); });
 $('night').addEventListener('change', () => { state.night = $('night').checked; applyLook(); saveHash(); });
 $('lights').addEventListener('change', () => { state.lights = $('lights').checked; build(); });
@@ -448,6 +544,8 @@ const v3 = new THREE.Vector3();
 function render(dt = 0) {
   resize();
   clock += dt;
+  // play: about 12 days a second (a year in 30 s); single-tree views rebuild each step, the forest re-dates
+  if (playing && (playAcc += dt) > 0.25) { playAcc = 0; state.doy = state.doy % 365 + 3; build(); }
   wind.update(dt);
   particles.update(dt);
   if (forest && state.view === 'forest' && forest.stats.rebuilds !== lastRebuilds) { lastRebuilds = forest.stats.rebuilds; refreshEmitters(); }
@@ -472,6 +570,8 @@ function render(dt = 0) {
   $('stats').textContent = `${fps.toFixed(0)} fps · ${renderer.info.render.calls} draws · ${(renderer.info.render.triangles / 1000).toFixed(0)}k tris` +
     (fs ? `\n${forestStats.trees.toLocaleString('en-US')} trees + ${fs.fillers.toLocaleString('en-US')} fillers · ${forestStats.patches} patches\n` +
       (fs.mode === 'simple' ? `simple ${fs.simple} · bare ${fs.bare}` : `near ${fs.near} · mid ${fs.mid} · far ${fs.far}`) + ` · lights ${fs.lightsBulbs}` : '') +
+    (fs && fs.fruit !== undefined ? `\nfruit ${fs.fruit} · fallen ${fs.litterObjects} · litter discs ${fs.litterDiscs}` : '') +
+    (!fs && state.look === 'natural' && fruitLayer.count ? `\nfruit ${fruitLayer.count} · fallen ${litterLayer.objects}` : '') +
     (state.look === 'natural' ? `\nwind ${wind.speed.toFixed(1)} m/s · Beaufort ${wind.beaufort}${wind.strip > 0.01 ? ` · ${(wind.strip * 100).toFixed(0)}% leaves stripped` : ''} · particles ${particles.stats.active}` : '\nclassic look (v0.1.0)') +
     `\nv${VERSION}`;
   dirty = false;
@@ -489,7 +589,9 @@ addEventListener('resize', () => { dirty = true; });
 // ------------------------------------------------------------------ test API
 window.demo = {
   renderer, scene, camera, kit, state, species: SPECIES.map((s) => s.key), seasons: DSEASONS.map((s) => s.key), table: SPECIES_TABLE,
-  get forest() { return forest; }, wind, particles, kits, windPresets: WIND_PRESETS,
+  get forest() { return forest; }, wind, particles, kits, windPresets: WIND_PRESETS, fruitLayer, litterLayer,
+  reproState: (k, doy) => reproState(k, doy ?? season().doy, { year: cropYear(), shift: shift(), u: 0.5 }),
+  play(on = true) { playing = on; $('play').textContent = on ? '⏸' : '▶'; },
   pause() { paused = true; }, resume() { paused = false; },
   camString() { return camString(); },
   // camera `eye` m above the demo terrain at (x, z), looking at a point `th` m above the terrain at (tx, tz)
