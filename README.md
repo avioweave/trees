@@ -2,6 +2,8 @@
 
 # AvioWeave Trees
 
+[![AvioWeave Trees: 33 species. Four seasons. A flowering tree, a green summer oak, a red fall maple and a snowy bare tree stand side by side over a valley at sunset.](docs/social-preview-640.jpg)](docs/social-preview.jpg)
+
 Procedural trees for three.js: 33 species of the eastern United States, each with real branches and leaf cards,
 each going through its own year (bud break, spring flowers, summer leaf, fall color, leaf drop, bare winter twigs,
 snow), at three levels of detail plus baked impostors, and an instanced forest renderer that draws tens of thousands
