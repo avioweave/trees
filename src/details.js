@@ -184,7 +184,7 @@ export function planDetails(sk, sp, o = {}) {
     const R = mulberry32(hash32(seed >>> 0, hash32(...[...key].map((ch) => ch.charCodeAt(0)))));
     const uPresent = R(), uCount = R(), uSize = R();
     if (enabled && !enabled.has(key)) continue;
-    let p = detailChance(key, o, o.settingInfo);
+    let p = detailChance(key, { ...o, sp }, o.settingInfo);
     if (key === 'cavity' && o.hollow) p = Math.max(p, 0.85);
     if (D.after && D.after.some((k) => present.has(k))) p = Math.min(1, p * 6 + 0.3);
     // a chance above 1 means "nearly every tree, and more of them"

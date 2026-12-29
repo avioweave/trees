@@ -6,6 +6,7 @@ import { mulberry32 } from './generator.js';
 import { makeCanvas } from './canvas.js';
 import { WIND_GLSL, windUniforms } from './shading/wind.js';
 import { LEAF_LIGHT_PARS, LEAF_SKY_TRANSMISSION } from './shading/leaf-light.js';
+import { BARK_TILES, BARK_UV_OFFSET } from './loft.js';
 
 // screen-space dither threshold shared by every tree level (impostor.js uses it too): two levels fading
 // over the same distance band keep complementary pixels
@@ -14,8 +15,10 @@ export const DITHER_GLSL = `
 
 // atlas cells (4 x 4, 256 px each)
 export const CELL = { bark: 0, broad: 1, lobed: 2, palmate: 3, compound: 4, needle: 5, scale: 6, twig: 7, blossom: 8 };
-// cells drawn only in the extended atlas (makeAtlas({ extra: true }), the 'natural' look): palm fans
-export const CELL_EXTRA = { fan: 9 };
+// cells drawn only in the extended atlas (makeAtlas({ extra: true }), the 'natural' look): palm fans, tileable bark
+// (ridged / smooth / plated / end grain / soil, loft.js BARK_TILES, cells 10-14) and a 2x2 grid of single leaves for
+// seedling cards (broad, lobed, palmate, compound; cell 15, sub 0-3)
+export const CELL_EXTRA = { fan: 9, singleLeaf: 15 };
 const GRID = 4;
 
 function cellUV(cell) {
@@ -108,7 +111,7 @@ export function makeAtlas({ extra = false } = {}) {
       g.fillStyle = '#e8d890'; g.beginPath(); g.arc(x, y, s * 0.25, 0, Math.PI * 2); g.fill();
     }
   });
-  if (extra) drawExtraCells(g, at, S, mulberry32(4242), shade);
+  if (extra) drawExtraCells(g, at, S, mulberry32(4242), shade, leaf);
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
@@ -118,7 +121,7 @@ export function makeAtlas({ extra = false } = {}) {
 }
 
 // extended atlas cells (added after v0.1.0; never drawn in the classic atlas, so its pixels stay the sim's)
-function drawExtraCells(g, at, S, R, shade) {
+function drawExtraCells(g, at, S, R, shade, leaf) {
   // fan: a costapalmate palm frond, narrow folded segments radiating from the petiole tip, split at their ends
   at(CELL_EXTRA.fan, () => {
     const cx = S / 2, cy = S * 0.62, nSeg = 34;
@@ -136,6 +139,97 @@ function drawExtraCells(g, at, S, R, shade) {
       g.lineTo(cx + Math.cos(a + w) * L * 0.8, cy + Math.sin(a + w) * L * 0.8);
       g.closePath(); g.fill();
     }
+  });
+  // tileable bark cells (loft.js BARK_TILES: ridged, smooth, plated, end grain, soil). ridged / smooth / plated /
+  // soil must tile seamlessly in both directions, because the natural material wraps a continuous u/v across many
+  // tile periods along a lofted tube (fract() re-reads the same 256x256 image every period): drawn from a sum of
+  // sine terms with INTEGER cycle counts across the cell, so the value (and thus every pixel) at x=0 matches x=S
+  // and y=0 matches y=S exactly. End grain is drawn once per cut/broken end (never wrapped), so it does not need to
+  // tile; it is drawn opaque (never alpha-tested through) since a torn mip edge there would open a visible hole.
+  const field = (nx, ny, octaves) => {
+    const terms = Array.from({ length: octaves }, () => ({
+      kx: 1 + Math.floor(R() * nx), ky: Math.floor(R() * ny), p: R() * 6.283, amp: 0.4 + 0.6 * R(),
+    }));
+    let tot = 0; for (const t of terms) tot += t.amp;
+    return (x, y) => {
+      let v = 0;
+      for (const t of terms) v += t.amp * Math.sin((t.kx * x / S + t.ky * y / S) * Math.PI * 2 + t.p);
+      return 0.5 + 0.5 * (v / tot);
+    };
+  };
+  // paints a whole cell directly in device pixels (getImageData / putImageData ignore the canvas transform that
+  // `at()` sets up, so the cell's absolute offset is computed from its index instead of relying on translate)
+  const paintCell = (cell, fn, lo, hi, gamma = 1) => {
+    const ox = (cell % GRID) * S, oy = Math.floor(cell / GRID) * S;
+    const img = g.getImageData(ox, oy, S, S);
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const v = Math.pow(fn(x, y), gamma);
+      const c = Math.round((lo + (hi - lo) * v) * 255);
+      const i = (y * S + x) * 4;
+      img.data[i] = c; img.data[i + 1] = c; img.data[i + 2] = c; img.data[i + 3] = 255;
+    }
+    g.putImageData(img, ox, oy);
+  };
+  // ridged bark: tall vertical ridges (low horizontal frequency dominates) with a finer furrow overlay
+  const ridgedField = field(9, 1, 5);
+  const smoothField = field(4, 4, 4);
+  paintCell(10 + BARK_TILES.ridged, (x, y) => { const f = ridgedField(x, y); const furrow = 0.5 + 0.5 * Math.sin((23 * x / S) * Math.PI * 2); return 0.72 * f + 0.28 * furrow; }, 0.32, 0.86, 1.3);
+  // smooth bark: subtle low-contrast mottling (beech, maples, birches)
+  paintCell(10 + BARK_TILES.smooth, smoothField, 0.62, 0.86, 1);
+  // plated bark: a grid of rectangular plates (integer division of S so the grid repeats exactly at the seam)
+  const nx = 5, ny = 4, pw = S / nx, ph = S / ny;
+  const plateShade = (ix, iy) => 0.4 + 0.42 * (Math.abs(Math.sin((ix * 12.9898 + iy * 78.233 + 11) * 43758.5453)) % 1);
+  paintCell(10 + BARK_TILES.plated, (x, y) => {
+    const ix = Math.floor(x / pw) % nx, iy = Math.floor(y / ph) % ny;
+    const fx = (x % pw) / pw, fy = (y % ph) / ph;
+    const edge = Math.min(fx, 1 - fx, fy, 1 - fy);
+    const plate = plateShade(ix, iy);
+    return edge < 0.08 ? plate * 0.55 : plate;
+  }, 0.3, 0.9, 1);
+  // soil: speckled brown-gray ground / root-flare dirt; dots duplicated across the tile edges so they wrap cleanly
+  at(10 + BARK_TILES.soil, () => {
+    g.fillStyle = 'rgb(168,150,124)'; g.fillRect(0, 0, S, S);
+    const nDots = 900;
+    for (let i = 0; i < nDots; i++) {
+      const x = R() * S, y = R() * S, r = 1.5 + R() * 4, v = 90 + Math.floor(R() * 90);
+      g.fillStyle = `rgb(${v},${Math.round(v * 0.86)},${Math.round(v * 0.68)})`;
+      for (const dx of [-S, 0, S]) for (const dy of [-S, 0, S]) {
+        if (Math.abs(dx) > 0 && x + dx > r && x + dx < S - r) continue;
+        if (Math.abs(dy) > 0 && y + dy > r && y + dy < S - r) continue;
+        g.beginPath(); g.arc(x + dx, y + dy, r, 0, Math.PI * 2); g.fill();
+      }
+    }
+  });
+  // end grain: concentric growth rings + radial cracks, drawn once per cut end (not tiled)
+  at(10 + BARK_TILES.endgrain, () => {
+    g.fillStyle = 'rgb(214,196,160)'; g.fillRect(0, 0, S, S);
+    const cx = S / 2, cy = S / 2;
+    for (let r = 10; r < S * 0.72; r += 6 + R() * 6) {
+      const v = 170 + Math.floor(R() * 50);
+      g.strokeStyle = `rgb(${v},${Math.round(v * 0.9)},${Math.round(v * 0.68)})`; g.lineWidth = 1 + R() * 1.5;
+      g.beginPath(); g.ellipse(cx, cy, r * (0.95 + R() * 0.1), r * (0.95 + R() * 0.1), R() * 0.3, 0, Math.PI * 2); g.stroke();
+    }
+    for (let i = 0; i < 6; i++) {
+      const a = R() * Math.PI * 2;
+      g.strokeStyle = 'rgba(120,100,70,0.5)'; g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * S * 0.45, cy + Math.sin(a) * S * 0.45); g.stroke();
+    }
+  });
+  // single leaves (seedling cards): a 2x2 grid, one broad / lobed / palmate / compound leaf each, centered in its
+  // quadrant so cell 15's uv (quadrant q, 0..1 inside it) always samples one whole leaf
+  at(CELL_EXTRA.singleLeaf, () => {
+    const half = S / 2;
+    const kinds = ['broad', 'lobed', 'palmate', 'compound'];
+    kinds.forEach((kind, i) => {
+      const qx = (i % 2) * half, qy = Math.floor(i / 2) * half;
+      g.save(); g.translate(qx + half / 2, qy + half / 2);
+      if (kind === 'compound') {
+        const Lm = half * 0.78;
+        g.strokeStyle = '#9a9280'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, half * 0.42); g.lineTo(0, -half * 0.42); g.stroke();
+        for (let k = -3; k <= 3; k++) { if (k === 0) continue; const y = k * Lm / 8; for (const sgn of [-1, 1]) leaf(sgn * half * 0.26, y, sgn > 0 ? 0.5 : -0.5, half * 0.3, half * 0.14, 'broad'); }
+      } else leaf(0, 0, 0, half * 0.82, half * (kind === 'lobed' ? 0.62 : kind === 'palmate' ? 0.82 : 0.5), kind);
+      g.restore();
+    });
   });
 }
 
@@ -327,7 +421,8 @@ export function makeNaturalTreeMaterial(atlas, wind = null) {
         float treeH = length(treeWM[1].xyz), treeS = 0.5 * (length(treeWM[0].xyz) + length(treeWM[2].xyz));
         float treeR = length(transformed.xz) / max(aCrown.y, 0.01);
         vec3 treeOff = awTrunk(treeBase.xz, treeH, transformed.y, aKind.w);
-        treeOff += awBranch(treeBase.xz, treeWP.xyz, treeH, treeR * smoothstep(0.08, 0.45, transformed.y), aKind.w, fract(dot(aPivot.xyz, vec3(17.13, 31.71, 11.37))));
+        float branchPhase = mix(0.37, fract(dot(aPivot.xyz, vec3(17.13, 31.71, 11.37))), step(0.5, kind));
+        treeOff += awBranch(treeBase.xz, treeWP.xyz, treeH, treeR * smoothstep(0.08, 0.45, transformed.y), aKind.w, branchPhase);
         treeWP.xyz += treeOff;
         vec4 mvPosition = viewMatrix * treeWP;
         gl_Position = projectionMatrix * mvPosition;
@@ -339,6 +434,30 @@ export function makeNaturalTreeMaterial(atlas, wind = null) {
         varying float vSnow; varying vec2 vFade; varying vec4 vTL; varying vec3 vCrownP; varying vec3 vCrownRK;
         ${DITHER_GLSL}`)
       .replace('#include <lights_lambert_pars_fragment>', LEAF_LIGHT_PARS)
+      .replace('#include <map_fragment>', `
+        #ifdef USE_MAP
+          vec4 awTexel;
+          if (vMapUv.x > 4.0) {
+            // tiled lofted bark (loft.js BARK_UV_OFFSET / BARK_TILES): uv.x = 8 + 100 * tile + u, u and v wrap a
+            // whole number of tiles along and around the tube. textureGrad (with the derivatives scaled into the
+            // atlas cell) avoids seams at the wrap and across mip levels; alpha is forced to 1 so a bark mip never
+            // punches a hole through the trunk the way an alpha-tested leaf card would.
+            float tile = floor((vMapUv.x - ${BARK_UV_OFFSET}.0) / 100.0);
+            float cell = 10.0 + tile;
+            float cx = mod(cell, 4.0), cy = floor(cell / 4.0);
+            vec2 lo = vec2(cx / 4.0, 1.0 - (cy + 1.0) / 4.0), hi = vec2((cx + 1.0) / 4.0, 1.0 - cy / 4.0);
+            float margin = 0.02;
+            vec2 local = fract(vec2(vMapUv.x - ${BARK_UV_OFFSET}.0 - tile * 100.0, vMapUv.y));
+            local = mix(vec2(margin), vec2(1.0 - margin), local);
+            vec2 sampleUv = mix(lo, hi, local);
+            vec2 scale = (1.0 - 2.0 * margin) * (hi - lo);
+            awTexel = textureGrad(map, sampleUv, dFdx(vMapUv) * scale, dFdy(vMapUv) * scale);
+            awTexel.a = 1.0;
+          } else {
+            awTexel = texture2D(map, vMapUv);
+          }
+          diffuseColor *= awTexel;
+        #endif`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
         { float dth = treeDither(gl_FragCoord.xy); if (dth < vFade.x || dth >= 1.0 - vFade.y) discard; }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -353,7 +472,7 @@ export function makeNaturalTreeMaterial(atlas, wind = null) {
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         ${LEAF_SKY_TRANSMISSION}`);
   };
-  m.customProgramCacheKey = () => 'avioweave-trees-natural-v2' + (wind ? '-wind' : '');
+  m.customProgramCacheKey = () => 'avioweave-trees-natural-v3' + (wind ? '-wind' : '');
   return m;
 }
 
