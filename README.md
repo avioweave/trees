@@ -4,7 +4,7 @@
 
 [![AvioWeave Trees: From forest floor to canopy. A large old oak with acorns, fallen leaves and a seedling at its roots, a red maple behind it and misty ridges at sunrise.](docs/social-preview-640.jpg)](docs/social-preview.jpg)
 
-Procedural trees for three.js: 43 species of the eastern and southern United States (palms and southern pines
+Procedural trees for three.js: 44 species of the eastern and southern United States (palms and southern pines
 included), each with real branches and leaf cards, each going through its own year (bud break, spring flowers,
 summer leaf, fall color, leaf drop, bare winter twigs, snow), at three levels of detail plus baked impostors, and an
 instanced forest renderer that draws tens of thousands of trees in a few dozen draw calls. Sunlight comes through
@@ -257,7 +257,7 @@ Moving AvioWeave Sim onto this library: [docs/SIM-WIRING.md](docs/SIM-WIRING.md)
 
 ## Species
 
-43 species (the original 33 plus 10 added in v0.2.0), 18 crown forms (`FORMS`), 7 named seasons in the demo gallery,
+44 species (the original 33 plus 10 added in v0.2.0 and tree-of-heaven in v0.4.0), 18 crown forms (`FORMS`), 7 named seasons in the demo gallery,
 3 generated levels of detail plus 2 impostor levels and the simple archetypes. Hardiness zones per species are in
 `src/traits.json`.
 
