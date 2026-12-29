@@ -1,6 +1,6 @@
 // AvioWeave Trees: procedural three.js trees, seasons, levels of detail, impostors, forests and holiday lights.
 // Plain ES modules; `three` is a peer dependency (import map or bundler: 'three' and 'three/addons/').
-export const VERSION = '0.3.0';
+export const VERSION = '0.4.0';
 
 // data
 export { SPECIES_TABLE, SPECIES, SPECIES_KEYS, getSpecies, CLASSIC_SPECIES_TABLE, ADDED_SPECIES, TRAITS, speciesTraits, REPRODUCTION } from './species.js';
@@ -14,9 +14,15 @@ export { simplePlan, SIMPLE_MODELS, LEAF_NONE, LEAF_FULL, bleedTwigs, TWIG_BLEED
 export { propertyStyle, LIGHT_SPECIES, HolidayLights } from './lights.js';
 
 // three.js: single trees
-export { TreeKit, createTree, treeInstanceState, resolveDay, lodIndex, SEASONS } from './tree.js';
+export { TreeKit, createTree, treeInstanceState, resolveDay, lodIndex, SEASONS, CLOSEUP_DISTANCE_M, withinCloseup } from './tree.js';
 export { buildGeometry, makeAtlas, makeTreeMaterial, makeNaturalTreeMaterial, CELL, CELL_EXTRA, DITHER_GLSL } from './render.js';
 export { TreeAtlas, midGeometry, farGeometry, crossedGeometry, makeCardMaterial, makeNaturalCardMaterial, CELL_PX, GRID, CELLS_PER_SP, VIEWS } from './impostor.js';
+export { naturalTreeGeometry, barkTileFor } from './natural.js';
+export { DetailLayer, SOLID_SHAPES, CARD_SHAPES, makeDetailAtlas } from './detail-layer.js';
+export { treeChains, addRoots, loftSkeleton, chainTopology, chainAt, keptCards, children, removeChain, truncateChain, rotateSkeleton, BARK_TILES, BARK_UV_OFFSET } from './loft.js';
+export { GROWTH_STAGES, STAGE_INFO, stageOf, stageHeight, stageForHeight } from './growth.js';
+export { LIFE_STATES, LIFE_INFO, SETTINGS, SETTING_INFO, settingOf, lifeStateFor, deadShare, applyLife, deadLimbs, extrasMesh, WOOD } from './life.js';
+export { DETAILS, DETAIL_KEYS, DETAIL_CATEGORIES, detailChance, planDetails, detailLook, detailShare, hostWeight, inSeason } from './details.js';
 
 // shading modules (self-contained GLSL + helpers: wind, canopy light, canopy attributes)
 export { Wind, WIND_PRESETS, WIND_DEFAULTS, BEAUFORT, SAFFIR_SIMPSON, windPreset, beaufortForce, stripTarget, windGust, WIND_GLSL, windProjectVertex } from './shading/wind.js';

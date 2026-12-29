@@ -1,0 +1,108 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{ "imports": { "three": "/docs/vendor/three.module.min.js", "three/addons/": "/docs/vendor/addons/" } }</script>
+</head>
+<body>
+<canvas id="c" width="1000" height="800"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { TreeKit, withinCloseup, CLOSEUP_DISTANCE_M } from '/src/index.js';
+
+async function shoot(renderer, scene, camera) {
+  renderer.render(scene, camera);
+  return renderer.domElement.toDataURL('image/png').split(',')[1];
+}
+
+function setupScene(renderer) {
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x9cc6e8);
+  const hemi = new THREE.HemisphereLight(0xd6e6ff, 0x6d6450, 1.35);
+  scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xffffff, 2.1);
+  sun.position.set(4, 6, 3);
+  scene.add(sun);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  return scene;
+}
+
+window.runCloseupCheck = async function () {
+  const canvas = document.getElementById('c');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(1000, 800, false);
+  const shots = {};
+  const info = {};
+
+  // 1) BEFORE: classic look near geometry (v0.1-v0.3 cylinder-per-segment bark), trunk/fork close-up
+  {
+    const scene = setupScene(renderer);
+    const kit = new TreeKit({ look: 'classic' });
+    const tree = kit.tree({ species: 'white_oak', lod: 0, height: 24, season: 'summer' });
+    scene.add(tree);
+    const camera = new THREE.PerspectiveCamera(45, 1000 / 800, 0.05, 200);
+    camera.position.set(2.2, 3.0, 2.6);
+    camera.lookAt(0, 3.2, 0);
+    shots['before-classic-trunk'] = await shoot(renderer, scene, camera);
+    info.beforeTris = tree.userData.tris;
+  }
+
+  // 2) AFTER: natural look, closeup (lofted) geometry, veteran stage, root flare visible, same framing
+  {
+    const scene = setupScene(renderer);
+    const kit = new TreeKit({ look: 'natural' });
+    const tree = kit.tree({ species: 'white_oak', lod: 0, height: 26, season: 'summer', stage: 'veteran', life: 'alive', closeup: true, roots: { exposure: 0.85 }, seed: 3 });
+    scene.add(tree);
+    const camera = new THREE.PerspectiveCamera(45, 1000 / 800, 0.05, 200);
+    camera.position.set(2.2, 3.0, 2.6);
+    camera.lookAt(0, 3.2, 0);
+    const dCam = camera.position.length(); // tree base at origin
+    info.closeupDistance = dCam;
+    info.withinCloseup = withinCloseup(camera, new THREE.Vector3(0, 0, 0));
+    info.closeupDistanceM = CLOSEUP_DISTANCE_M;
+    shots['after-natural-trunk-joint'] = await shoot(renderer, scene, camera);
+    // root flare, from lower/further out
+    const camera2 = new THREE.PerspectiveCamera(45, 1000 / 800, 0.05, 200);
+    camera2.position.set(3.5, 1.1, 3.5);
+    camera2.lookAt(0, 0.3, 0);
+    shots['after-natural-root-flare'] = await shoot(renderer, scene, camera2);
+    info.afterTris = tree.userData.tris;
+
+    // close-up details on the same tree
+    const detailsGroup = kit.details({ species: 'white_oak', stage: 'veteran', life: 'alive', height: 26, seed: 3, setting: 'forest', zone: 8 });
+    scene.add(detailsGroup);
+    const camera3 = new THREE.PerspectiveCamera(45, 1000 / 800, 0.05, 200);
+    camera3.position.set(1.0, 1.6, 1.6);
+    camera3.lookAt(0, 1.2, 0);
+    shots['after-natural-with-details'] = await shoot(renderer, scene, camera3);
+    info.detailCount = detailsGroup.userData.count;
+  }
+
+  // 3) life states on the same species, several camera shots (snag, fallen, chopped)
+  {
+    const scene = setupScene(renderer);
+    const kit = new TreeKit({ look: 'natural' });
+    const camera = new THREE.PerspectiveCamera(45, 1000 / 800, 0.05, 200);
+    camera.position.set(3, 2.4, 4);
+    camera.lookAt(0, 1.5, 0);
+    const snag = kit.tree({ species: 'white_oak', height: 22, closeup: true, life: 'snag', seed: 5 });
+    snag.position.x = -4;
+    scene.add(snag);
+    const fallen = kit.tree({ species: 'red_maple', height: 20, closeup: true, life: 'fallen', seed: 6 });
+    fallen.position.x = 0;
+    scene.add(fallen);
+    const chopped = kit.tree({ species: 'tree_of_heaven', height: 18, closeup: true, life: 'chopped', seed: 7 });
+    chopped.position.x = 4;
+    scene.add(chopped);
+    const camera2 = new THREE.PerspectiveCamera(50, 1000 / 800, 0.05, 200);
+    camera2.position.set(0, 3, 9);
+    camera2.lookAt(0, 1, 0);
+    shots['after-natural-life-states'] = await shoot(renderer, scene, camera2);
+  }
+
+  const pixelCheck = (b64) => b64.length > 2000; // sanity: not a blank 1x1-ish PNG
+  const ok = Object.values(shots).every(pixelCheck);
+  return { ok, info, shots };
+};
+</script>
+</body></html>

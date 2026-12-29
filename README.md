@@ -141,6 +141,31 @@ instance matrix. A `Forest` takes local meters as `e` (east = +x) and `n` (north
 * **`treeInstanceState(species, { dayOfYear, elevation, u, snow, height })`**: the per-instance seasonal attributes
   (`iLeaf`, `iSummer`, `iFlower`, `iState`) the tree material reads, if you build your own instanced meshes.
 
+### Growth stages, lofted trunks, life states and close-up details (v0.4.0)
+
+* **`kit.tree({ ...options, stage, life, roots, closeup })`**: `stage` (`GROWTH_STAGES`: `'seedling' | 'sapling' |
+  'young' | 'mature' | 'veteran'`, default `'mature'`), `life` (`LIFE_STATES`: `'alive' | 'snag' | 'burnt' |
+  'fallen' | 'broken' | 'leaning' | 'chopped' | 'stump' | 'stump-rotting' | 'log'`, default `'alive'`), `roots`
+  (`addRoots` options: `exposure`, `slope`, `aspect`, `water`, `soil`, `knees`), and **`closeup: true`** to draw the
+  full lofted trunk/branches/roots (`src/natural.js`) instead of the ordinary near geometry. `mesh.userData.life`
+  holds the applied life info (`lying`, `hollow`, `flex`, ...).
+* **`CLOSEUP_DISTANCE_M`** (5) and **`withinCloseup(camera, treeWorldPos, radius?)`**: Lewis's call is that the
+  lofted close-up geometry is for walking distance only — only pass `closeup: true` when the camera is within this
+  range of the tree. It costs roughly 2-3x the ordinary near geometry's bark triangles (see Known issues); that is
+  fine at this range because a scene shows at most a handful of trees that close.
+* **`kit.details({ ...options, setting, zone, enabled, frequency, max })`** → a `THREE.Group` of close-up details
+  (hollows, nests, dreys, wasp/hornet nests, climbing vines and epiphytes, moss/lichen, webs, pests, fungi;
+  `DETAILS` / `DETAIL_KEYS` in `details.js`) for the tree the matching `tree({ closeup: true, ... })` call would
+  build. `setting` (`SETTINGS`: `'forest' | 'park' | 'residential' | 'orchard'`) scales how often each kind shows up
+  (`SETTING_INFO`); `zone` is a USDA hardiness number (7 = 7a). Calling `details()` again (same kit) refills the
+  same group — add it to the scene once.
+* **`naturalTreeGeometry(species, options)`** (`src/natural.js`), **`treeChains`, `addRoots`, `loftSkeleton`,
+  `chainTopology`** (`src/loft.js`), **`GROWTH_STAGES`, `stageHeight`** (`src/growth.js`), **`LIFE_STATES`,
+  `lifeStateFor`, `applyLife`** (`src/life.js`), **`DETAILS`, `planDetails`, `detailLook`** (`src/details.js`) and
+  **`DetailLayer`** (`src/detail-layer.js`) are the pieces `TreeKit` assembles, for anyone drawing trees without it.
+* **Not yet wired**: `Forest` always draws its v0.1-v0.3 near/mid/far geometry; it does not yet pick the close-up
+  tier or draw a `DetailLayer` for trees within `CLOSEUP_DISTANCE_M`. See Known issues.
+
 ### Forests
 
 * **`new Forest(options)`** (`FOREST_DEFAULTS`): `renderer` (needed for the mid / far atlas), `species` (table),
@@ -359,6 +384,13 @@ litter discs add 8 draws and ~260k triangles there.
 
 ## Known issues
 
+* **v0.4 close-up details and Forest are not wired together yet.** `TreeKit.tree({ closeup: true })` and
+  `TreeKit.details()` work for one tree at a time (see the API section); `Forest` still draws every tree at its
+  v0.1-v0.3 near/mid/far geometry regardless of distance. Hooking the ~5 m close-up tier and the detail layer into
+  `Forest`'s per-frame bucket rebuild (so a walk-up camera sees lofted bark and close-up details on the trees near
+  it) is the next step; it does not change any existing Forest output in the meantime.
+* **Root-plate lighting**: a fallen tree's root plate (life state `fallen`) can render near-black from some light
+  angles; its normals need a closer look. Everything else in life.js's extrasMesh (pits, mounds, rocks) looks right.
 * **Spring and fall shimmer at a distance.** Since sim v0.2.2, leaf-off trees fade into a stable crown at a
   distance, but leaf-out and leaf drop still thin crowns per pixel: the simple crowns keep a share of pixels by
   screen-space noise, and the impostors' bare-twig test is screen-space noise too, so partly leafed crowns sparkle
@@ -377,6 +409,11 @@ litter discs add 8 draws and ~260k triangles there.
   wind.
 * **Natural look costs** a few more shader instructions per pixel and a second impostor atlas (one more 2048 px wide
   RGBA target whose height grows with the species count).
+* **Close-up (`closeup: true`) bark costs roughly 2-3x the triangle count** of the ordinary near geometry at the
+  same LOD (a lofted trunk/limb mesh instead of a cylinder per generator segment: an oak is about 8.6-8.9k bark tris
+  vs about 3k). Lewis's call: accepted, because it only applies within `CLOSEUP_DISTANCE_M` (~5 m) of the camera,
+  where a scene shows at most a handful of trees — see `src/natural.js`'s header and `test/loft.test.mjs`'s budget
+  guard for the reasoning and the enforced range.
 * **Impostors** bake 8 horizontal directions plus a flat top card (no octahedral views), and one atlas holds 42
   species (`TreeAtlas` throws when full).
 * **Main thread.** `generateTree`, `treeState` and `makePatch` are pure and worker-friendly; geometry building, the

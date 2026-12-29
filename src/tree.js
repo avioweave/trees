@@ -10,6 +10,20 @@ import { canopyGeometry } from './shading/canopy.js';
 import { seedFromLocation, treeRandoms } from './geoseed.js';
 import { treeState, dayOfYear as doyOf, parseDate } from './phenology.js';
 import { SPECIES_TABLE, CLASSIC_SPECIES_TABLE, getSpecies, speciesTraits } from './species.js';
+import { naturalTreeGeometry } from './natural.js';
+import { planDetails } from './details.js';
+import { SETTING_INFO, settingOf } from './life.js';
+import { DetailLayer } from './detail-layer.js';
+import { stageHeight, stageOf } from './growth.js';
+
+// Lewis's call (2026-12-29): the full lofted trunk/roots/growth-state/close-up-detail tree (natural.js) is for
+// WALKING distance only. Callers decide when to pass { closeup: true } to TreeKit.tree() / kit.details(); this
+// helper is the one place that rule lives, so forest.js and the demo agree on the same number.
+export const CLOSEUP_DISTANCE_M = 5;
+// 3D distance (not horizontal) from the camera to a tree's world-space base position
+export function withinCloseup(camera, treeWorldPos, radius = CLOSEUP_DISTANCE_M) {
+  return camera.position.distanceTo(treeWorldPos) <= radius;
+}
 
 // handy days of the year (Blue Ridge calendar at 200 m, see docs/TREES.md); every species has its own dates
 export const SEASONS = [
@@ -60,6 +74,7 @@ const setInst = (geo, st, extra = {}) => {
     geo.setAttribute(name, new THREE.InstancedBufferAttribute(new Float32Array(v), v.length));
   }
 };
+const IDENTITY_M4 = new THREE.Matrix4();
 
 export class TreeKit {
   // look: 'natural' (default: canopy light, wind) | 'classic' (v0.1.0 exactly; outwardLight as before, default table
@@ -96,24 +111,45 @@ export class TreeKit {
     return g;
   }
 
+  // the full lofted close-up tree (natural.js): trunk/branches/roots as continuous tubes, with the growth stage,
+  // life state and roots baked in. Lewis's call: only ever request this within CLOSEUP_DISTANCE_M (~5 m) of the
+  // camera (see withinCloseup() / tree({ closeup: true })); it costs roughly 2-3x the triangle count of the
+  // ordinary near geometry (natural.js header), which is fine for the handful of trees that close counts as.
+  closeupGeometry(sp, { seed = 0, stage = 'mature', life = 'alive', roots = null, H } = {}) {
+    const rootsKey = roots ? JSON.stringify(roots) : '';
+    const hKey = Math.round((H || 0) * 2) / 2;
+    const k = `c:${sp.id}:${seed}:${stage}:${life}:${rootsKey}:${hKey}`;
+    let g = this.geos.get(k);
+    if (!g) { g = canopyGeometry(naturalTreeGeometry(sp, { lod: 0, seed, stage, life, roots, H }), speciesTraits(sp, this.table)); this.geos.set(k, g); }
+    return g;
+  }
+
   /**
    * A three.js mesh (InstancedMesh, count 1) of one generated tree.
    *  species: key | id | entry ('white_oak'); seed: integer variant (default 0); lod: 'near' | 'mid' | 'far' | 0..2;
    *  dayOfYear | date ('YYYY-MM-DD') | season (SEASONS key); snow; elevation; height (m; default the species'
    *  mid height); crown (m; default height x form ratio); u: per-tree random (phenology jitter)
+   *  v0.4 (natural look only): stage (growth.js GROWTH_STAGES, default 'mature'), life (life.js LIFE_STATES,
+   *  default 'alive'), roots (loft.js addRoots options), closeup (use the full lofted natural.js geometry; Lewis's
+   *  call is to only set this within CLOSEUP_DISTANCE_M / withinCloseup() of the camera — see that export's doc).
    */
   tree(o = {}) {
     const sp = getSpecies(o.species ?? 'white_oak', this.table);
     if (!sp) throw new Error('avioweave-trees: unknown species ' + o.species);
     const lod = lodIndex(o.lod ?? 0) ?? 0;
-    const H = o.height ?? (sp.height_m[0] + sp.height_m[1]) / 2;
+    const stage = o.stage ? stageOf(o.stage) : 'mature';
+    const H = o.height ?? (stage !== 'mature' ? stageHeight(sp, stage, o.u ?? 0.5) : (sp.height_m[0] + sp.height_m[1]) / 2);
     const F = FORMS[sp.form];
     const W = (o.crown ?? H * F.crown) / F.crown;
     // location: { lat, lon } | { x, y } (geoseed.js): the tree's own seed (shape, rotation, phenology offset), the
     // same on every visit
     const locSeed = o.location ? seedFromLocation(o.location, sp, o.salt || 0) : null;
     const rnd = locSeed !== null ? treeRandoms(locSeed) : null;
-    const geo = this.geometry(sp, lod, locSeed ?? o.seed ?? 0).clone();
+    const seed = locSeed ?? o.seed ?? 0;
+    const closeup = this.natural && !!o.closeup;
+    const geo = (closeup
+      ? this.closeupGeometry(sp, { seed, stage, life: o.life || 'alive', roots: o.roots, H })
+      : this.geometry(sp, lod, seed)).clone();
     const snow = o.snow ?? SEASONS.find((x) => x.key === o.season)?.snow ?? false;
     const st = treeInstanceState(sp, { dayOfYear: resolveDay(o), elevation: o.elevation, u: o.u ?? rnd?.u, snow, height: H, table: this.table });
     setInst(geo, st);
@@ -122,9 +158,38 @@ export class TreeKit {
     if (rnd) m4.premultiply(new THREE.Matrix4().makeRotationY(rnd.rotation));
     im.setMatrixAt(0, m4);
     im.computeBoundingSphere();
-    im.name = `tree:${sp.key}:${lod}`;
-    im.userData = { species: sp.key, lod, tris: geo.userData.tris, phase: st.state, seed: locSeed ?? (o.seed ?? 0) };
+    im.name = `tree:${sp.key}:${lod}` + (closeup ? ':closeup' : '');
+    im.userData = { species: sp.key, lod, tris: geo.userData.tris, phase: st.state, seed, stage, life: geo.userData.life, H, closeup };
     return im;
+  }
+
+  // Close-up details (details.js) for the tree a matching tree({ closeup: true, ... }) call would build: hollows,
+  // nests, vines, moss, pests, fungi, scaled by `setting` (life.js SETTINGS). Shares one DetailLayer (this._details)
+  // across calls, so add its .group to the scene once and call details() again (same or a different tree) to
+  // refresh its contents — it is not a per-call isolated object, the same way Forest's FruitLayer is not.
+  // o: everything tree({ closeup: true }) takes, plus setting ('forest'|'park'|'residential'|'orchard'), zone
+  // (USDA number), enabled (details.js DETAIL_KEYS subset), frequency, max (instances per shape, default 40).
+  details(o = {}) {
+    const sp = getSpecies(o.species ?? 'white_oak', this.table);
+    const stage = o.stage ? stageOf(o.stage) : 'mature';
+    const life = o.life || 'alive';
+    const H = o.height ?? (stage !== 'mature' ? stageHeight(sp, stage, o.u ?? 0.5) : (sp.height_m[0] + sp.height_m[1]) / 2);
+    const seed = o.seed ?? 0;
+    const geo = this.closeupGeometry(sp, { seed, stage, life, roots: o.roots, H });
+    const sk = geo.userData.skeleton;
+    const setting = settingOf(o.setting);
+    const items = sk ? planDetails(sk, sp, {
+      seed, H, setting, settingInfo: SETTING_INFO[setting], zone: o.zone ?? 7, stage, life,
+      enabled: o.enabled, frequency: o.frequency, hollow: geo.userData.life?.hollow,
+    }) : [];
+    const layer = (this._details ||= new DetailLayer(o.max || 40, this.wind));
+    layer.begin();
+    const treePose = { matrix: IDENTITY_M4, treeXZ: [0, 0], H, flex: geo.userData.life?.flex ?? 1 };
+    for (const it of items) layer.push(it, treePose);
+    layer.commit();
+    layer.group.name = `tree-details:${sp.key}`;
+    layer.group.userData = { species: sp.key, count: items.length };
+    return layer.group;
   }
 
   // baked impostor atlas (needs the renderer); one bake per species, shared by every date
@@ -179,6 +244,7 @@ export class TreeKit {
     this.geos.clear();
     this.mat?.dispose(); this.midMat?.dispose(); this.farMat?.dispose();
     this.cards?.rt.dispose(); this.cards?.aux?.dispose(); this.atlas?.dispose();
+    this._details?.dispose();
   }
 }
 

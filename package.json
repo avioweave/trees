@@ -1,7 +1,7 @@
 {
   "name": "@avioweave/trees",
-  "version": "0.3.0",
-  "description": "AvioWeave Trees: procedural three.js trees for 43 eastern and southern North American species (palms and southern pines included), with real branches and leaf cards, sunlight through the leaves, wind from calm to hurricane, a full reproductive year (blossoms, seeds, nuts and cones on the twigs, falling, and on the ground with a leaf-litter carpet) shifted by climate zone, near / mid / far levels of detail with baked impostors, detail tiers, location seeds, an instanced forest renderer and holiday lights. Part of the AvioWeave family.",
+  "version": "0.4.0",
+  "description": "AvioWeave Trees: procedural three.js trees for 44 eastern and southern North American species (palms, southern pines and tree-of-heaven included), with real branches and leaf cards, sunlight through the leaves, wind from calm to hurricane, a full reproductive year (blossoms, seeds, nuts and cones on the twigs, falling, and on the ground with a leaf-litter carpet) shifted by climate zone, growth stages (seedling to old veteran), lofted trunks/branches/roots, life states (snag, fallen, broken, stumps, logs) and close-up details (cavities, nests, vines, moss, pests, fungi) for walking distance, near / mid / far levels of detail with baked impostors, detail tiers, location seeds, an instanced forest renderer and holiday lights. Part of the AvioWeave family.",
   "type": "module",
   "main": "src/index.js",
   "exports": {
