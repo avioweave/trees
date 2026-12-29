@@ -1,0 +1,239 @@
+// three.js side of the procedural trees: a canvas-drawn leaf atlas, BufferGeometry from generator output, and the
+// seasonal material (per-instance leaf / flower colours, leaf growth, leaf drop, twigs when bare, snow on top).
+import * as THREE from 'three';
+import { FORMS } from './generator.js';
+import { mulberry32 } from './generator.js';
+
+// screen-space dither threshold shared by every tree level (impostor.js uses it too): two levels fading
+// over the same distance band keep complementary pixels
+export const DITHER_GLSL = `
+  float treeDither(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }`;
+
+// atlas cells (4 x 4, 256 px each)
+export const CELL = { bark: 0, broad: 1, lobed: 2, palmate: 3, compound: 4, needle: 5, scale: 6, twig: 7, blossom: 8 };
+const GRID = 4;
+
+function cellUV(cell) {
+  const cx = cell % GRID, cy = Math.floor(cell / GRID);
+  // canvas y grows downward; texture flipY=true maps canvas top to v=1
+  return [cx / GRID, 1 - (cy + 1) / GRID, (cx + 1) / GRID, 1 - cy / GRID];
+}
+
+export function makeAtlas() {
+  const S = 256, N = GRID;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = S * N;
+  const g = cv.getContext('2d');
+  const R = mulberry32(99);
+  const at = (cell, fn) => { g.save(); g.translate((cell % N) * S, Math.floor(cell / N) * S); g.beginPath(); g.rect(0, 0, S, S); g.clip(); fn(); g.restore(); };
+  const shade = () => { const v = 215 + Math.floor(R() * 40); return `rgb(${v},${v},${v})`; };
+  // bark: light streaks (tinted per species by vertex colour)
+  at(CELL.bark, () => {
+    g.fillStyle = '#d8d8d8'; g.fillRect(0, 0, S, S);
+    for (let i = 0; i < 260; i++) { const v = 150 + Math.floor(R() * 100); g.strokeStyle = `rgb(${v},${v},${v})`; g.lineWidth = 1 + R() * 3; const x = R() * S; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + (R() - 0.5) * 12, S); g.stroke(); }
+  });
+  const leaf = (x, y, a, l, w, kind) => {
+    g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = shade(); g.beginPath();
+    if (kind === 'lobed') {
+      for (let i = 0; i <= 40; i++) { const t = i / 40 * Math.PI * 2; const r = 1 + 0.28 * Math.sin(t * 7); g.lineTo(Math.cos(t) * w * r * 0.6, Math.sin(t) * l * 0.5 * (0.9 + 0.1 * r)); }
+    } else if (kind === 'palmate') {
+      for (let i = 0; i <= 50; i++) { const t = i / 50 * Math.PI * 2; const r = 0.55 + 0.45 * Math.pow(Math.abs(Math.cos(t * 2.5)), 0.7); g.lineTo(Math.cos(t) * l * 0.5 * r, Math.sin(t) * l * 0.5 * r); }
+    } else {
+      g.moveTo(0, -l / 2); g.quadraticCurveTo(w / 2, -l / 6, 0, l / 2); g.quadraticCurveTo(-w / 2, -l / 6, 0, -l / 2);
+    }
+    g.fill(); g.restore();
+  };
+  const cluster = (cell, kind, n, l, w) => at(cell, () => {
+    g.strokeStyle = '#8a8070'; g.lineWidth = 3;
+    for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(S / 2, S * 0.95); g.lineTo(S * (0.2 + 0.6 * R()), S * (0.2 + 0.5 * R())); g.stroke(); }
+    for (let i = 0; i < n; i++) {
+      const a = R() * Math.PI * 2, r = Math.sqrt(R()) * S * 0.4;
+      leaf(S / 2 + Math.cos(a) * r, S / 2 + Math.sin(a) * r * 0.9, R() * Math.PI * 2, l * (0.75 + 0.5 * R()), w * (0.75 + 0.5 * R()), kind);
+    }
+  });
+  cluster(CELL.broad, 'broad', 46, 52, 30);
+  cluster(CELL.lobed, 'lobed', 34, 56, 40);
+  cluster(CELL.palmate, 'palmate', 34, 58, 58);
+  // compound: leaflets along rachises
+  at(CELL.compound, () => {
+    for (let k = 0; k < 7; k++) {
+      const a = R() * Math.PI * 2, x0 = S / 2 + (R() - 0.5) * 40, y0 = S / 2 + (R() - 0.5) * 40, L = 80 + R() * 40;
+      g.strokeStyle = '#9a9280'; g.lineWidth = 2; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + Math.cos(a) * L, y0 + Math.sin(a) * L); g.stroke();
+      for (let i = 1; i <= 7; i++) {
+        const t = i / 8, px = x0 + Math.cos(a) * L * t, py = y0 + Math.sin(a) * L * t;
+        for (const sgn of [-1, 1]) leaf(px + Math.cos(a + sgn * 1.2) * 9, py + Math.sin(a + sgn * 1.2) * 9, a + sgn * 1.1 + Math.PI / 2, 22, 11, 'broad');
+      }
+      leaf(x0 + Math.cos(a) * L * 1.06, y0 + Math.sin(a) * L * 1.06, a + Math.PI / 2, 22, 11, 'broad');
+    }
+  });
+  // needles: fascicles radiating from twig points
+  at(CELL.needle, () => {
+    for (let k = 0; k < 16; k++) {
+      const a0 = R() * Math.PI * 2, r0 = Math.sqrt(R()) * S * 0.28, cx = S / 2 + Math.cos(a0) * r0, cy = S / 2 + Math.sin(a0) * r0;
+      for (let i = 0; i < 26; i++) {
+        const a = R() * Math.PI * 2, L = 30 + R() * 42;
+        g.strokeStyle = shade(); g.lineWidth = 1.6 + R(); g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * L, cy + Math.sin(a) * L); g.stroke();
+      }
+    }
+  });
+  // scale-leaf / short-needle sprays (cedar, hemlock, spruce, cypress)
+  at(CELL.scale, () => {
+    const spray = (x, y, a, L, d) => {
+      const x1 = x + Math.cos(a) * L, y1 = y + Math.sin(a) * L;
+      g.strokeStyle = shade(); g.lineWidth = Math.max(2, 7 - d * 2); g.beginPath(); g.moveTo(x, y); g.lineTo(x1, y1); g.stroke();
+      for (let i = 0; i < 8; i++) { const t = i / 8; g.fillStyle = shade(); g.beginPath(); g.ellipse(x + (x1 - x) * t, y + (y1 - y) * t, 7 - d, 4, a, 0, Math.PI * 2); g.fill(); }
+      if (d < 2) for (let i = 1; i < 5; i++) { const t = i / 5; spray(x + (x1 - x) * t, y + (y1 - y) * t, a + (i % 2 ? 0.9 : -0.9), L * 0.45, d + 1); }
+    };
+    for (let k = 0; k < 6; k++) spray(S / 2 + (R() - 0.5) * 60, S / 2 + (R() - 0.5) * 60, R() * Math.PI * 2, 100, 0);
+  });
+  // fine bare twigs
+  at(CELL.twig, () => {
+    const tw = (x, y, a, L, w, d) => {
+      const x1 = x + Math.cos(a) * L, y1 = y + Math.sin(a) * L;
+      g.strokeStyle = '#c8c8c8'; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(x1, y1); g.stroke();
+      if (d < 5) { tw(x1, y1, a - 0.25 - R() * 0.4, L * 0.72, w * 0.7, d + 1); tw(x1, y1, a + 0.25 + R() * 0.4, L * 0.72, w * 0.7, d + 1); }
+    };
+    for (let k = 0; k < 3; k++) tw(S / 2 + (R() - 0.5) * 30, S * 0.95, -Math.PI / 2 + (R() - 0.5) * 0.8, 52, 3.5, 0);
+  });
+  // blossoms: small 5-petal flowers in clusters
+  at(CELL.blossom, () => {
+    for (let i = 0; i < 70; i++) {
+      const a = R() * Math.PI * 2, r = Math.sqrt(R()) * S * 0.42, x = S / 2 + Math.cos(a) * r, y = S / 2 + Math.sin(a) * r * 0.9, s = 7 + R() * 6;
+      g.fillStyle = shade();
+      for (let p = 0; p < 5; p++) { const pa = p / 5 * Math.PI * 2 + a; g.beginPath(); g.ellipse(x + Math.cos(pa) * s * 0.6, y + Math.sin(pa) * s * 0.6, s * 0.55, s * 0.38, pa, 0, Math.PI * 2); g.fill(); }
+      g.fillStyle = '#e8d890'; g.beginPath(); g.arc(x, y, s * 0.25, 0, Math.PI * 2); g.fill();
+    }
+  });
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  return tex;
+}
+
+const BARK_SIDES = [6, 4, 3];
+
+// generator output -> BufferGeometry with aKind / aPivot / aRand
+export function buildGeometry(tree, sp, lod) {
+  const pos = [], nrm = [], uv = [], col = [], kind = [], piv = [], rnd = [], idx = [];
+  const bark = new THREE.Color(sp.bark), barkUp = sp.bark_upper ? new THREE.Color(sp.bark_upper) : null;
+  // THREE.Color parses CSS hex as sRGB and stores linear values (colour management on)
+  const bu = cellUV(CELL.bark);
+  const minR = lod === 0 ? 0.0002 : 0.0012;
+  const v = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3(), u1 = new THREE.Vector3(), u2 = new THREE.Vector3();
+  for (const s of tree.segs) {
+    if (s.ra < minR && lod > 0) continue;
+    a.fromArray(s.a); b.fromArray(s.b); d.subVectors(b, a);
+    const L = d.length();
+    if (L < 1e-5) continue;
+    d.divideScalar(L);
+    u1.set(0, 1, 0); if (Math.abs(d.y) > 0.9) u1.set(1, 0, 0);
+    u1.cross(d).normalize(); u2.crossVectors(d, u1).normalize();
+    const n = s.ra > 0.006 ? BARK_SIDES[lod] : Math.max(3, BARK_SIDES[lod] - 2);
+    const base = pos.length / 3;
+    for (let ring = 0; ring < 2; ring++) {
+      const c = ring ? b : a, r = ring ? s.rb : s.ra;
+      const y = c.y;
+      const cc = barkUp && y > 0.35 && s.ra < 0.008 ? barkUp : bark;
+      for (let i = 0; i <= n; i++) {
+        const t = (i / n) * Math.PI * 2;
+        v.copy(u1).multiplyScalar(Math.cos(t)).addScaledVector(u2, Math.sin(t));
+        nrm.push(v.x, v.y, v.z);
+        pos.push(c.x + v.x * r, c.y + v.y * r, c.z + v.z * r);
+        uv.push(bu[0] + (bu[2] - bu[0]) * (0.05 + 0.9 * i / n), bu[1] + (bu[3] - bu[1]) * (ring ? 0.95 : 0.05));
+        col.push(cc.r, cc.g, cc.b);
+        kind.push(0); piv.push(c.x, c.y, c.z); rnd.push(0);
+      }
+    }
+    for (let i = 0; i < n; i++) {
+      const i0 = base + i, i1 = base + i + 1, j0 = base + n + 1 + i, j1 = base + n + 2 + i;
+      idx.push(i0, j0, i1, i1, j0, j1);
+    }
+  }
+  const leafCell = CELL[sp.card] ?? CELL.broad;
+  const n0 = new THREE.Vector3(), t1 = new THREE.Vector3(), t2 = new THREE.Vector3();
+  for (const c of tree.cards) {
+    const cell = c.kind === 1 ? (lod === 2 && sp.kind !== 'conifer' ? CELL.broad : leafCell) : c.kind === 2 ? CELL.blossom : CELL.twig;
+    const uvr = cellUV(cell);
+    n0.fromArray(c.n).normalize();
+    // card plane: mostly facing outward, tilted a little toward the sky
+    t1.set(0, 1, 0); if (Math.abs(n0.y) > 0.92) t1.set(1, 0, 0);
+    t1.cross(n0).normalize(); t2.crossVectors(n0, t1).normalize();
+    const cr = Math.cos(c.rot), sr = Math.sin(c.rot);
+    const ax = t1.clone().multiplyScalar(cr).addScaledVector(t2, sr), ay = t1.clone().multiplyScalar(-sr).addScaledVector(t2, cr);
+    const h = c.s / 2;
+    const base = pos.length / 3;
+    const bright = 0.82 + 0.3 * c.r;
+    const cc = c.kind === 3 ? [bark.r * 1.4, bark.g * 1.4, bark.b * 1.4] : [bright, bright, bright];
+    for (const [sx, sy, uu, vv] of [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]]) {
+      pos.push(c.p[0] + (ax.x * sx + ay.x * sy) * h, c.p[1] + (ax.y * sx + ay.y * sy) * h, c.p[2] + (ax.z * sx + ay.z * sy) * h);
+      // spherical-ish normals (outward + per-corner bend) light clusters softly from both sides
+      nrm.push(n0.x + (ax.x * sx + ay.x * sy) * 0.35, n0.y + (ax.y * sx + ay.y * sy) * 0.35 + 0.15, n0.z + (ax.z * sx + ay.z * sy) * 0.35);
+      uv.push(uvr[0] + (uvr[2] - uvr[0]) * uu, uvr[1] + (uvr[3] - uvr[1]) * vv);
+      col.push(cc[0], cc[1], cc[2]);
+      kind.push(c.kind); piv.push(c.p[0], c.p[1], c.p[2]); rnd.push(c.r);
+    }
+    idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('aKind', new THREE.Float32BufferAttribute(kind, 1));
+  g.setAttribute('aPivot', new THREE.Float32BufferAttribute(piv, 3));
+  g.setAttribute('aRand', new THREE.Float32BufferAttribute(rnd, 1));
+  g.setIndex(pos.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1));
+  g.computeBoundingSphere();
+  g.userData.tris = idx.length / 3;
+  return g;
+}
+
+// one shared material; all seasonal state is per instance
+export function makeTreeMaterial(atlas) {
+  const m = new THREE.MeshLambertMaterial({ map: atlas, vertexColors: true, alphaTest: 0.42, side: THREE.DoubleSide });
+  m.alphaToCoverage = true;
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', `#include <common>
+        attribute float aKind; attribute vec3 aPivot; attribute float aRand;
+        attribute vec4 iLeaf; attribute vec4 iSummer; attribute vec3 iFlower; attribute vec4 iState;
+        attribute vec2 iFade;
+        varying float vSnow; varying vec2 vFade;`)
+      .replace('#include <begin_vertex>', `
+        float kScale = 1.0;
+        float grow = iState.x, flw = iState.y, drop = iState.z, snow = iState.w;
+        vec3 tint = color.rgb * iLeaf.w;
+        if (aKind > 0.5 && aKind < 1.5) {
+          float gone = step(aRand, drop - 0.001);
+          kScale = grow * (1.0 - gone);
+          float turn = clamp(iSummer.w * 1.35 - aRand * 0.35, 0.0, 1.0);
+          tint = mix(iSummer.rgb, iLeaf.rgb, turn) * color.rgb;
+        } else if (aKind > 1.5 && aKind < 2.5) {
+          kScale = step(aRand, flw * 1.05) * (0.55 + 0.45 * flw);
+          tint = iFlower * color.rgb;
+        } else if (aKind > 2.5) {
+          float cover = grow * (1.0 - drop);
+          kScale = step(aRand * 0.9, 1.0 - cover);
+          tint = color.rgb * iLeaf.w;
+        }
+        vec3 transformed = aPivot + (position - aPivot) * kScale;
+        vSnow = snow * smoothstep(0.05, 0.6, normalize(objectNormal).y) * (aKind > 2.5 ? 0.6 : aKind > 0.5 ? 0.3 + 0.45 * aRand : 1.0);
+        vColor.rgb = tint;
+        vFade = iFade;`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+        varying float vSnow; varying vec2 vFade;
+        ${DITHER_GLSL}`)
+      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+        // LOD cross-fade: keep pixels whose dither threshold is in [iFade.x, 1 - iFade.y) (missing attribute = keep all)
+        { float dth = treeDither(gl_FragCoord.xy); if (dth < vFade.x || dth >= 1.0 - vFade.y) discard; }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.95, 1.0), clamp(vSnow * 1.1, 0.0, 0.8));`);
+  };
+  m.customProgramCacheKey = () => 'county-sim-tree-v2';
+  return m;
+}
+
+export function formOf(sp) { return FORMS[sp.form]; }
