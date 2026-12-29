@@ -8,6 +8,8 @@
 // Output is normalised to height 1; the crown radius matches FORMS[form].crown so instances scale by height and
 // crown radius. LOD 0 = full branches and leaf clusters, 1 = main limbs and bigger clusters, 2 = far proxy.
 
+import { STAGE_INFO, stageHeight } from './growth.js';
+
 export function mulberry32(seed) {
   let a = seed >>> 0;
   return function () {
@@ -106,10 +108,30 @@ function speciesForm(sp) {
   return F;
 }
 
-export function generateTree(sp, seed, lod = 0) {
+// growth stage proportions (growth.js STAGE_INFO); 'mature' / undefined leaves F untouched (v0.3 trees exactly)
+function stageForm(F, S, stage) {
+  if (F.pts) F.pts = Math.max(8, Math.round(F.pts * S.pts));
+  if (F.crook !== undefined) F.crook = Math.max(0.02, F.crook + S.crook);
+  if (F.y0 !== undefined) F.y0 = Math.max(0.08, Math.min(0.6, F.y0 + S.y0));
+  F.crown *= S.crown;
+  if (F.start) F.start = stage === 'sapling' || stage === 'young' ? [F.start[0] * 0.45, F.start[1] * 0.55] : F.start;
+  if (F.split && stage === 'veteran') F.split = [F.split[0] + 1, F.split[1] + 1];
+  F.rScale = S.radius;
+  return F;
+}
+
+/**
+ * Skeleton + leaf cards of one tree, normalized to height 1. opts (added in v0.4): { stage: growth.js stage
+ * ('seedling' .. 'veteran'; default 'mature' = the v0.3 tree), height: m the leaf cards are sized for (default the
+ * stage's height) }.
+ */
+export function generateTree(sp, seed, lod = 0, opts = {}) {
+  const stage = opts.stage && opts.stage !== 'mature' && STAGE_INFO[opts.stage] ? opts.stage : null;
   const F = speciesForm(sp);
+  if (stage) stageForm(F, STAGE_INFO[stage], stage);
   const R = mulberry32(seed);
-  const H = (sp.height_m[0] + sp.height_m[1]) / 2;
+  const H = stage ? (opts.height || stageHeight(sp, stage)) : (opts.height || (sp.height_m[0] + sp.height_m[1]) / 2);
+  const rs = F.rScale || 1;
   const out = { segs: [], cards: [], form: sp.form, crown: F.crown, lod };
   const lean0 = (R() - 0.5) * 2 * (F.kind === 'con' ? 0.03 : 0.07);
   const la = R() * Math.PI * 2;
@@ -135,15 +157,16 @@ export function generateTree(sp, seed, lod = 0) {
     return prev;
   };
 
-  if (F.kind === 'palm') return palm(sp, FORMS[sp.form], R, out, lean, lod, seg, card, bent);
+  if (stage === 'seedling') return seedling(sp, F, R, out, H, lod, seg, card, bent);
+  if (F.kind === 'palm') return palm(sp, stage ? { ...FORMS[sp.form], crown: F.crown } : FORMS[sp.form], R, out, lean, lod, seg, card, bent, rs);
 
   if (lod === 2) return farProxy(sp, F, R, out, lean, H);
 
-  if (F.kind === 'con') return conifer(sp, F, R, out, lean, lod, cardS, seg, card, bent);
+  if (F.kind === 'con') return conifer(sp, F, R, out, lean, lod, cardS, seg, card, bent, rs);
 
   const N = lod === 0 ? F.pts : Math.max(14, Math.round(F.pts * 0.2));
   const pts = crownPoints(R, F, N, lean);
-  const rTwig = 0.011 / Math.sqrt(pts.length);
+  const rTwig = 0.011 / Math.sqrt(pts.length) * rs;
   const center = [lean[0] * 0.65, F.y0 + (1 - F.y0) * 0.5, lean[2] * 0.65];
   const leafPer = lod === 0 ? 1 : 1;
   const maxDepth = lod === 0 ? 9 : 4;
@@ -256,9 +279,9 @@ export function generateTree(sp, seed, lod = 0) {
   return out;
 }
 
-function conifer(sp, F, R, out, lean, lod, cardS, seg, card, bent) {
+function conifer(sp, F, R, out, lean, lod, cardS, seg, card, bent, rs = 1) {
   const top = [lean[0], 1.0, lean[2]];
-  const rTrunk = sp.form === 'columnar' ? 0.018 : 0.016;
+  const rTrunk = (sp.form === 'columnar' ? 0.018 : 0.016) * rs;
   // leader
   const tp = [[0, -0.03, 0]];
   const pieces = 10;
@@ -344,9 +367,9 @@ function conifer(sp, F, R, out, lean, lod, cardS, seg, card, bent) {
 // palms (added after v0.1.0): one bare, slightly curved trunk (or several short creeping stems for saw palmetto)
 // topped by a rosette of fan fronds: each frond is a petiole (wood) ending in a fan card; young fronds point up,
 // old ones droop. Flower sprays (kind 2) hang among the fronds of flowering palms.
-function palm(sp, F, R, out, lean, lod, seg, card, bent) {
+function palm(sp, F, R, out, lean, lod, seg, card, bent, rs = 1) {
   const ns = F.stems[0] + Math.floor(R() * (F.stems[1] - F.stems[0] + 1));
-  const rT = ns > 1 ? 0.03 : 0.017;
+  const rT = (ns > 1 ? 0.03 : 0.017) * rs;
   const tops = [];
   for (let s = 0; s < ns; s++) {
     const a = R() * Math.PI * 2, off = ns > 1 ? 0.05 + 0.18 * R() : 0;
@@ -385,6 +408,45 @@ function palm(sp, F, R, out, lean, lod, seg, card, bent) {
   }
   return out;
 }
+
+// seedling (added in v0.4): a stem a hand or two tall with a few single leaves (natural atlas cell 15), a needle tuft
+// (conifers) or two or three strap fronds (palms). Cards carry { cell, sub } for the natural card builder.
+const LEAF_SUB = { broad: 0, lobed: 1, palmate: 2, compound: 3 };
+function seedling(sp, F, R, out, H, lod, seg, card, bent) {
+  const rS = Math.max(0.0015, 0.0012 * H) / H;
+  const la = R() * Math.PI * 2, tilt = 0.06 + 0.1 * R();
+  const top = [Math.cos(la) * tilt, 0.82 + 0.1 * R(), Math.sin(la) * tilt];
+  const s0 = out.segs.length;
+  const end = bent([0, -0.06, 0], top, rS, rS * 0.45, lod === 0 ? 4 : 2, 0.12);
+  const stem = out.segs.slice(s0);
+  const onStem = (f) => { const u = f * stem.length, k = Math.min(stem.length - 1, Math.floor(u)); return lerp(stem[k].a, stem[k].b, u - k); };
+  const leaf = (p, n, s, sub) => { out.cards.push({ p, n, s, rot: R() * Math.PI * 2, kind: 1, r: R() * 0.5, cell: 15, sub }); };
+  if (F.kind === 'con') {
+    for (let i = 0; i < (lod === 0 ? 5 : 3); i++) card(add(end, [(R() - 0.5) * 0.08, -0.12 * i, (R() - 0.5) * 0.08]), norm([R() - 0.5, 0.8, R() - 0.5]), 0.3 * (1 - 0.15 * i), 1);
+    return out;
+  }
+  if (F.kind === 'palm') {
+    for (let i = 0; i < 3; i++) { const a = la + i * 2.1; card(add(end, [Math.cos(a) * 0.12, 0.05, Math.sin(a) * 0.12]), norm([Math.cos(a), 0.7, Math.sin(a)]), 0.6, 1); }
+    return out;
+  }
+  const sub = LEAF_SUB[sp.card] ?? 0;
+  const nl = lod === 0 ? 4 + Math.floor(R() * 4) : 3;
+  const sz = Math.min(0.12, 0.05 + 0.035 * (sub === 1 || sub === 2 ? 1.3 : 1)) / H;
+  let az = R() * Math.PI * 2;
+  for (let i = 0; i < nl; i++) {
+    az += 2.39996 + (R() - 0.5) * 0.4;
+    const f = 0.35 + 0.65 * (i + 0.5) / nl;
+    const q = onStem(f);
+    const d = [Math.cos(az), 0, Math.sin(az)];
+    const s = sz * (0.75 + 0.45 * f) * (0.85 + 0.3 * R());
+    const pt = add(q, mul(d, s * 0.55));
+    seg(q, add(q, mul(d, s * 0.25)), rS * 0.3, rS * 0.2);              // petiole
+    leaf(pt, norm([d[0] * 0.5, 1, d[2] * 0.5]), s, sub);
+  }
+  leaf(add(end, [0, sz * 0.2, 0]), [0, 1, 0], sz * 0.9, sub);
+  return out;
+}
+const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
 // far proxy: trunk + a handful of big cards on the crown shell (same material, so seasons and snow still apply)
 function farProxy(sp, F, R, out, lean, H) {
