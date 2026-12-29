@@ -48,6 +48,27 @@ trees (`addFillers`, within 22 m), so none can appear deep inside a cleared zone
 `tools/aeroway_tree_count.py <tiles>/flora` (trees per runway zone, target 0) and `tests/browser/airport-trees.js`
 (drawn instances incl. fillers inside the runway zone, threshold screenshots, full-throttle takeoff).
 
+### Approach surfaces: trees topped or cut under the 20:1 slope
+
+The 300 m past each end keeps the departure path open, but on a 3 degree final the runway still hid behind trees
+further out. Real airports keep the approach surface clear of obstacles, natural vegetation included (AC 150/5300-13B
+Chg 1, paragraph 3.6.1), by topping or cutting the trees that stand above it, and leave the trees below it alone. The
+flora build now does the same for FRR runway 10/28 (`build/aeroway_clear.py` `approach_*`, details and sources in
+docs/AIRPORT.md):
+
+| | |
+|---|---|
+| surface | AC 150/5300-13B Chg 1 Table 3-2, Surface 2: starts at the threshold (NASR elevation), 250 ft (76 m) wide there, widening to 700 ft (213 m) over 2,250 ft (686 m), then 700 ft wide for another 2,750 ft (838 m); slope 20:1 |
+| soft edge | beside the trapezoid the allowed height rises 1:7 (the Part 77 transitional slope) for 60 m, so the cut fades into the woods |
+| rule | a tree above the ceiling is topped to just under it if that keeps >= 60 % and >= 6 m of it, else cut |
+| result (live v7 flora -> v8) | runway 10: 28 cut, 69 topped; runway 28: 0 cut, 13 topped; 5 tiles changed (-336 bytes); 0 trees or client gap fillers above either surface afterwards |
+
+`build/trees.py` applies it per tile on the quantised records; `build/approach_clear.py <tiles>/flora` applies the same
+function to an existing tile set (same bytes) or, with `--count`, only reports trees and gap fillers above each
+surface. `tests/test_approach_clear.py` checks the geometry and that the static demo's flora has 0 penetrations;
+`tests/browser/approach-final.js` measures, from the cockpit on a 3 degree final at 2, 1 and 0.5 NM, how much of the
+painted runway the trees hide.
+
 ## Species (33)
 
 Native forest trees (FIA-weighted): white oak, chestnut oak, northern red oak, scarlet oak, black oak, red maple,
