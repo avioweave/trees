@@ -3,6 +3,7 @@
 // one style (warm white, cool white, multicolour, or all one colour) applied to the conifers in its yard.
 import * as THREE from 'three';
 import { hash32, mulberry32 } from './generator.js';
+import { makeCanvas } from './canvas.js';
 
 const STYLES = [
   ['warm white', 30, [[1.0, 0.78, 0.45]]],
@@ -34,7 +35,7 @@ export function propertyStyle(propKey, year) {
 }
 
 function glowTexture() {
-  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const c = makeCanvas(64, 64);
   const g = c.getContext('2d');
   const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   grd.addColorStop(0, 'rgba(255,255,255,1)'); grd.addColorStop(0.12, 'rgba(255,255,255,0.95)');

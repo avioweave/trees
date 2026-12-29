@@ -1,41 +1,43 @@
-// Procedural native trees: streams 'flora' PTiles (12-byte records: position, ground, height, crown, species, flags,
-// property), keeps every resident tree in typed arrays, and draws them through shared InstancedMeshes.
+// Procedural forests: every tree you hand it lives in typed arrays ("patches", e.g. one per map tile) and is drawn
+// through a few shared InstancedMeshes. Generic: no tile format, map projection or terrain is baked in; you add
+// patches of trees in local metres (e = east = +x, n = north = -z, g = ground elevation) and pass a `ground(g)`
+// callback when the scene's ground height is not g itself (vertical exaggeration, a reference height ...).
 //
 // Levels (docs/TREES.md "Rendering many trees"):
 //   near  full branches + leaf clusters, 2 seeded variants per species (bucket per species x variant)
-//   mid   leaf-card crowns: trunk + main limbs + ~10 foliage clusters of 3 crossed quads, a couple of archetypes per
-//         crown form; the species' look comes from a cluster texture baked from its near tree (impostor.js)
+//   mid   leaf-card crowns: trunk + main limbs + ~10 foliage clusters of 3 crossed quads, one archetype per crown
+//         form; the species' look comes from a cluster texture baked from its near tree (impostor.js)
 //   far   multi-view billboards from the same baked atlas: ONE InstancedMesh for every species
-//   beyond the flora ring (1.8 km) and above 1.2 km height the terrain's aerial imagery carries the forest
-// Neighbours still differ: per-tree rotation, height, anisotropic crown width, colour and hue jitter, ± 5 days of
+//   beyond `radius` (1.8 km by default) nothing is drawn: let a ground texture carry the forest
+// Neighbours still differ: per-tree rotation, height, anisotropic crown width, colour and hue jitter, +-5 days of
 // phenology. Levels cross-fade with a screen-space dither over a distance band; instances outside a widened view
 // frustum are skipped (rebuilt when the camera moves ~15 m or turns ~15 degrees). Seasons come from phenology.js
-// (all levels decode the same per-tree state); lights from lights.js. settings.trees = 'simple' (the default) draws
-// the same trees from 7 shared archetypes (simple.js: cones, leaf crowns, see-through bare branch cards in leaf-off
-// season), instanced for every species, season and camera mode.
+// (all levels decode the same per-tree state); lights from lights.js. mode = 'simple' draws the same trees from 7
+// shared archetypes (simple.js: cones, leaf crowns, see-through bare branch cards in leaf-off season), instanced for
+// every species and season.
+//
+// Extracted from AvioWeave Sim (web/js/trees/forest.js, v0.2.3); rebuild() is the sim's code with the tile layer,
+// terrain and URL settings replaced by patches, `ground` and setters, and draws the same instances for the same input.
 import * as THREE from 'three';
-import { RingLayer } from '../features.js';
-import { tileLat, tileLng, enu } from '../geo.js';
-import { generateTree, hash32, FORMS } from './generator.js';
+import { hash32, FORMS } from './generator.js';
+import { generateTree } from './generator.js';
 import { buildGeometry, makeAtlas, makeTreeMaterial } from './render.js';
 import { TreeAtlas, farGeometry, midGeometry, makeCardMaterial } from './impostor.js';
 import { treeState, dayOfYear, parseDate, holidaySeason } from './phenology.js';
 import { HolidayLights, LIGHT_SPECIES } from './lights.js';
 import { inClearing } from './clearing.js';
-export { inClearing };
 import { simplePlan, simpleGeometries, branchTexture, makeLeafMaterial, makeBareMaterial } from './simple.js';
+import { SPECIES_TABLE } from './species.js';
 
-const REC = 12;
-const F_PLANTED = 1, F_HOME = 2, F_OSM = 4;
-const F_FILL = 128;                         // client-side gap filler (not in the tiles)
-// Rendered height: the tiles' median matches the 3DEP lidar canopy (21.9 m vs 22.2 m tree tops around Front Royal)
-// but their tall tail does not (per-30 m-cell tallest 29.8 m vs lidar p95 24.8 m), so heights above 24 m are halved.
-export const treeHeight = (h) => (h <= 24 ? h : 24 + (h - 24) * 0.5);
-// Gap fillers: the tiles carry ~44 trees/ha in closed forest where the lidar shows ~78 crown tops/ha and 93 % cover,
-// which reads as tall sparse sticks from the air. Each stand tree adds one filler at the midpoint to its nearest
-// neighbour (ground interpolated between the two DEM grounds, so it sits on the slope), 0.88-0.98 x their mean
-// height and 0.8 x the smaller crown, drawn
-// at the mid and far levels only (fading in across the near edge).
+// per-tree flags (patch.fl): planted (yard / street) tree, tree in a yard with a property id (holiday lights),
+// a mapped single tree; fillers are added by addFillers
+export const FLAGS = { PLANTED: 1, HOME: 2, MAPPED: 4, FILL: 128 };
+const F_PLANTED = FLAGS.PLANTED, F_HOME = FLAGS.HOME, F_OSM = FLAGS.MAPPED;
+const F_FILL = FLAGS.FILL;                   // gap filler (added by addFillers, not in your input)
+// Gap fillers: sparse input (in the sim ~44 trees/ha where lidar shows ~78 crown tops/ha) reads as tall sparse
+// sticks from the air. Each stand tree adds one filler at the midpoint to its nearest neighbour (ground interpolated
+// between the two grounds, so it sits on the slope), 0.88-0.98 x their mean height and 0.8 x the smaller crown,
+// drawn at the mid and far levels only (fading in across the near edge). Yard, mapped and planted trees get none.
 const FILL_R = 22;
 export const NV = [2, 1];                   // near variants per species, mid archetypes per crown form (one: the air view
                                             // draws at most 14 mid + 1 far models; jitter hides the repeats)
@@ -46,65 +48,12 @@ export const TREE_DETAIL = {
   high: { nearR: 90, nearCap: 170, midR: 300, farKeep: 0.3 },
 };
 export const TREE_MODES = ['simple', 'procedural'];
-export const TREE_MODE_DEFAULT = 'simple';         // main.js DEFAULTS.trees decides; this covers bad values
+export const TREE_MODE_DEFAULT = 'procedural';     // used for unknown mode names
 const INST = { iLeaf: 4, iSummer: 4, iFlower: 3, iState: 4, iFade: 2 };
 const INST_CARD = { iLeaf: 4, iSummer: 4, iFlower: 3, iState: 4, iSp: 4, iFrame: 4, iJit: 4 };     // fade lives in iJit.zw
 
-export class FloraLayer extends RingLayer {
-  constructor(manifest, opts, forest) {
-    super('flora', manifest, { radius: 1800, cap: 30, ...opts });
-    this.forest = forest;
-    this.perTile = 4000;
-  }
-
-  build(t, ctx) {
-    if (ctx.vec && !ctx.vec.coversLoaded(t.z, t.x, t.y)) return null;
-    const buf = t.data;
-    const n = buf.byteLength / REC;
-    const dv = new DataView(buf);
-    const lat0 = tileLat(t.y, t.z), lat1 = tileLat(t.y + 1, t.z);
-    const lng0 = tileLng(t.x, t.z), lng1 = tileLng(t.x + 1, t.z);
-    const [e0, n0] = enu(lat0, lng0);
-    const [e1, n1] = enu(lat1, lng1);
-    const T = { n: 0, e: new Float32Array(n), nn: new Float32Array(n), g: new Float32Array(n), h: new Float32Array(n), cr: new Float32Array(n),
-      sp: new Uint8Array(n), fl: new Uint8Array(n), prop: new Uint32Array(n), id: new Uint32Array(n), st: null, stKey: '' };
-    let k = 0;
-    for (let i = 0; i < n; i++) {
-      const o = i * REC;
-      const ux = dv.getUint16(o, true), uy = dv.getUint16(o + 2, true);
-      const e = e0 + (e1 - e0) * ux / 65536, nn = n0 + (n1 - n0) * uy / 65536;
-      const cr = dv.getUint8(o + 7) / 10, fl = dv.getUint8(o + 9);
-      // keep roads and the railway clear (mapped OSM trees only need a narrow margin)
-      if (ctx.vec && ctx.vec.nearRoad(e, nn, fl & F_OSM ? 2.5 : 3.5 + cr * 0.45)) continue;
-      if (inClearing(this.clear, e, nn)) continue;    // landmark clearings (landmarks.js pushes app.trees.clear)
-      T.e[k] = e; T.nn[k] = nn;
-      T.g[k] = dv.getInt16(o + 4, true) / 10;
-      T.h[k] = treeHeight(dv.getUint8(o + 6) / 4);
-      T.cr[k] = cr;
-      T.sp[k] = dv.getUint8(o + 8);
-      T.fl[k] = fl;
-      const prop = dv.getUint16(o + 10, true);
-      T.prop[k] = prop ? hash32(prop, 31) : 0;      // property ids are global (Overture building index)
-      T.id[k] = hash32(t.x, t.y, ux, uy);
-      k++;
-    }
-    T.n = k;
-    t.trees = this.forest.fill ? addFillers(T, this.clear) : T;
-    this.forest.dirty = true;
-    const g = new THREE.Group();
-    g.name = 'flora:' + t.k;
-    g.userData.count = k;
-    return g;
-  }
-
-  dispose(t) {
-    if (t.obj) { this.group.remove(t.obj); t.obj = null; }
-    if (t.trees) { t.trees = null; this.forest.dirty = true; }
-  }
-}
-
 // gap fillers (see FILL_R): one per tree at the midpoint to its nearest neighbour within FILL_R, mutual pairs once;
-// a midpoint inside a landmark clearing gets no filler
+// a midpoint inside a clearing gets no filler
 export function addFillers(T, clear = null) {
   const cell = FILL_R, grid = new Map();
   const key = (cx, cy) => cx * 73856093 ^ cy * 19349663;
@@ -154,55 +103,109 @@ export function addFillers(T, clear = null) {
   return U;
 }
 
-// simple trees (cones, crowns, bare branch cards): web/js/trees/simple.js
+// simple trees (cones, crowns, bare branch cards): simple.js
 // bare cards use alpha to coverage when the canvas has multisampling (simple.js makeBareMaterial)
 const msaa = (r) => { try { const gl = r.getContext(); return gl.getParameter(gl.SAMPLES) > 1; } catch { return false; } };
 
-export class Forest {
-  static async create(manifest, opts, app) {
-    const url = new URL('./species.json', import.meta.url);
-    const table = await fetch(url).then((r) => r.json());
-    return new Forest(manifest, opts, app, table);
-  }
 
-  constructor(manifest, opts, app, table) {
-    this.app = app;
-    this.table = table;
-    this.byId = new Map(table.species.map((s) => [s.id, s]));
+// Patch of trees in typed arrays (what Forest draws). records: [{ e, n, g, h, cr, sp, fl, prop, id }] with
+//   e, n   east / north in metres (or x, z: e = x, n = -z)      g   ground elevation (or y)
+//   h      height (m)      cr  crown radius (m; default height x the form's crown ratio)
+//   sp     species id or key      fl  FLAGS bits (default 0)      prop  property id for holiday lights (0 = none)
+//   id     per-tree random id (uint32; default hash of the position): picks variant, rotation, jitter
+// options.clear: clearing shapes (clearing.js) to leave out; options.species: the species table
+export function makePatch(records, { clear = null, species = SPECIES_TABLE } = {}) {
+  const byKey = new Map(species.species.map((s) => [s.key, s]));
+  const byId = new Map(species.species.map((s) => [s.id, s]));
+  const n0 = records.length;
+  const T = { n: 0, e: new Float32Array(n0), nn: new Float32Array(n0), g: new Float32Array(n0), h: new Float32Array(n0), cr: new Float32Array(n0),
+    sp: new Uint16Array(n0), fl: new Uint8Array(n0), prop: new Uint32Array(n0), id: new Uint32Array(n0), st: null, stKey: '' };
+  let k = 0;
+  for (const r of records) {
+    const e = r.e ?? r.x ?? 0, nn = r.n ?? (r.z !== undefined ? -r.z : 0);
+    if (inClearing(clear, e, nn)) continue;
+    const sp = typeof r.sp === 'string' ? byKey.get(r.sp) : byId.get(r.sp ?? r.species);
+    const spec = sp || (typeof r.species === 'string' ? byKey.get(r.species) : null);
+    if (!spec) throw new Error('avioweave-trees: unknown species ' + (r.sp ?? r.species));
+    const h = r.h ?? r.height ?? (spec.height_m[0] + spec.height_m[1]) / 2;
+    T.e[k] = e; T.nn[k] = nn; T.g[k] = r.g ?? r.y ?? 0; T.h[k] = h;
+    T.cr[k] = r.cr ?? r.crown ?? h * FORMS[spec.form].crown;
+    T.sp[k] = spec.id; T.fl[k] = r.fl ?? r.flags ?? 0; T.prop[k] = r.prop ?? 0;
+    T.id[k] = r.id ?? hash32(Math.round(e * 100) | 0, Math.round(nn * 100) | 0, 7);
+    k++;
+  }
+  T.n = k;
+  return T;
+}
+
+// all settings of a Forest (constructor options; most have setters too)
+export const FOREST_DEFAULTS = {
+  renderer: null,            // THREE.WebGLRenderer (needed for the mid / far atlas bake and MSAA detection)
+  species: SPECIES_TABLE,    // species table (species.json format)
+  detail: 'high',            // TREE_DETAIL key
+  mode: 'procedural',        // 'procedural' (near / mid / far) | 'simple' (7 shared archetypes)
+  radius: 1800,              // m: nothing is drawn beyond this
+  perPatch: 4000,            // simple mode: at most this many trees per patch (kept crowns widen)
+  fill: true,                // add gap fillers (addFillers) to each patch
+  clear: null,               // clearing shapes no tree or filler is placed in
+  ground: (g) => g,          // patch ground elevation -> scene y (vertical exaggeration etc.)
+  date: '',                  // 'YYYY-MM-DD' or Date ('' = today): season and holiday-light season
+  snow: false,               // snow on branches and foliage
+  lights: true,              // holiday lights (in season, on yard conifers with a property id)
+  outwardLight: false,       // near leaf cards lit from the crown-outward normal on both faces (makeTreeMaterial)
+};
+
+export class Forest {
+  constructor(opts = {}) {
+    const o = { ...FOREST_DEFAULTS, ...opts };
+    this.renderer = o.renderer;
+    this.table = o.species;
+    this.byId = new Map(this.table.species.map((s) => [s.id, s]));
     this.formRep = new Map();          // crown form -> representative species (mid archetype skeletons)
-    for (const s of table.species) if (!this.formRep.has(s.form)) this.formRep.set(s.form, s);
-    this.layer = new FloraLayer(manifest, opts, this);
+    for (const s of this.table.species) if (!this.formRep.has(s.form)) this.formRep.set(s.form, s);
+    this.patches = new Map();          // key -> tree arrays (makePatch)
+    this.radius = o.radius;
+    this.perPatch = o.perPatch;
+    this.ground = o.ground;
+    this.clear = o.clear;
     this.group = new THREE.Group();
     this.group.name = 'forest';
     this.atlas = makeAtlas();
-    this.mat = makeTreeMaterial(this.atlas);
+    this.mat = makeTreeMaterial(this.atlas, { outwardLight: !!o.outwardLight });
     this.cards = null;                 // TreeAtlas, made on the first procedural rebuild (needs the renderer)
     this.geos = new Map();             // geometry cache
     this.meshes = new Map();           // bucket key -> InstancedMesh
     this.lights = new HolidayLights();
     this.group.add(this.lights.points);
-    this.detail = TREE_DETAIL.high;
-    this.mode = TREE_MODE_DEFAULT;
-    this.fill = new URLSearchParams(location.search).get('treefill') !== '0';     // ?treefill=0: no gap fillers (A/B)
+    this.detail = TREE_DETAIL[o.detail] || TREE_DETAIL.high;
+    this.mode = TREE_MODES.includes(o.mode) ? o.mode : TREE_MODE_DEFAULT;
+    this.fill = !!o.fill;
+    this.snow = !!o.snow;
+    this.lightsOn = o.lights !== false;
+    this.night = false;
     this.dirty = true;
     this.last = { e: 1e9, n: 1e9, t: 0, dir: new THREE.Vector3(0, 0, 0) };
     this.stats = { mode: this.mode, near: 0, mid: 0, far: 0, simple: 0, bare: 0, models: 0, culled: 0, buckets: 0, tris: 0, rebuildMs: 0, rebuilds: 0, lightsTrees: 0, lightsBulbs: 0,
       lightsProps: 0, geoMs: 0, bakeMs: 0, variants: 0, baked: 0, nearEdge: 0, fillers: 0 };
     this.time = 0;
-    this.urlOverrides();
-    this.setDate('');
+    this.setDate(o.date);
   }
 
-  // ?date=YYYY-MM-DD, ?snow=1, ?lights=0|1, ?trees=simple|procedural override the settings for this page load
-  urlOverrides() {
-    const q = new URLSearchParams(location.search);
-    const tm = q.get('trees');
-    this.url = { date: q.get('date'), snow: q.has('snow') ? q.get('snow') !== '0' : null, lights: q.has('lights') ? q.get('lights') !== '0' : null,
-      trees: TREE_MODES.includes(tm) ? tm : null };
+  // ---------------------------------------------------------------- trees
+  addPatch(key, patch) {
+    const T = patch.e ? patch : makePatch(patch, { clear: this.clear, species: this.table });
+    this.patches.set(key, this.fill ? addFillers(T, this.clear) : T);
+    this.dirty = true;
+    return this.patches.get(key);
   }
 
+  removePatch(key) { if (this.patches.delete(key)) this.dirty = true; }
+  clearPatches() { this.patches.clear(); this.dirty = true; }
+  setTrees(records) { this.clearPatches(); return this.addPatch('all', records); }
+
+  // ---------------------------------------------------------------- settings
   setDate(s) {
-    const d = parseDate(this.url.date || s);
+    const d = s instanceof Date ? new Date(s.getFullYear(), s.getMonth(), s.getDate()) : parseDate(s || '');
     this.date = d;
     this.doy = dayOfYear(d);
     this.season = holidaySeason(d);
@@ -210,14 +213,11 @@ export class Forest {
     this.dirty = true;
   }
 
-  applySettings(s, detailName) {
-    this.detail = TREE_DETAIL[detailName] || TREE_DETAIL.high;
-    this.snow = this.url.snow ?? !!s.treeSnow;
-    this.lightsOn = this.url.lights ?? (s.holidayLights !== false);
-    const mode = this.url.trees || (TREE_MODES.includes(s.trees) ? s.trees : TREE_MODE_DEFAULT);
-    if (mode !== this.mode) { this.mode = mode; this.dirty = true; }
-    this.setDate(s.treeDate || '');
-  }
+  setSnow(on) { this.snow = !!on; this.setDate(this.date); }
+  setLights(on) { this.lightsOn = !!on; }
+  setNight(on) { this.night = !!on; }
+  setDetail(name) { this.detail = TREE_DETAIL[name] || TREE_DETAIL.high; this.dirty = true; }
+  setMode(mode) { const m = TREE_MODES.includes(mode) ? mode : TREE_MODE_DEFAULT; if (m !== this.mode) { this.mode = m; this.dirty = true; } }
 
   cached(key, make) {
     let g = this.geos.get(key);
@@ -238,22 +238,25 @@ export class Forest {
   // baked atlas slot of a species (side / top frames), baking it on first use
   cardInfo(sp) {
     if (!this.cards) {
-      this.cards = new TreeAtlas(this.app.renderer, this.atlas);
+      if (!this.renderer) throw new Error('avioweave-trees: Forest needs { renderer } for the mid / far levels');
+      this.cards = new TreeAtlas(this.renderer, this.atlas);
       this.midMat = makeCardMaterial(this.cards.rt.texture, false);
       this.farMat = makeCardMaterial(this.cards.rt.texture, true);
     }
-    let c = sp._card;
+    const cache = this._cardCache || (this._cardCache = new Map());
+    let c = cache.get(sp.id);
     if (!c) {
       const s = this.cards.info(sp, this.geometry(sp, 0, 0));
       const bark = new THREE.Color(sp.bark);
-      c = sp._card = { slot: s.slot, side: s.side, top: s.top, crownBase: s.crownBase, bark: [bark.r, bark.g, bark.b] };
+      c = { slot: s.slot, side: s.side, top: s.top, crownBase: s.crownBase, bark: [bark.r, bark.g, bark.b] };
+      cache.set(sp.id, c);
       this.stats.bakeMs = +this.cards.bakeMs.toFixed(0);
       this.stats.baked = this.cards.slots.size;
     }
     return c;
   }
 
-  // per-tree seasonal state, cached per tile until the date/snow changes
+  // per-tree seasonal state, cached per patch until the date/snow changes
   tileState(T) {
     if (T.stKey === this.stKey && T.st) return T.st;
     const st = T.st || new Float32Array(T.n * 15);
@@ -276,16 +279,18 @@ export class Forest {
     return st;
   }
 
-  frame(cam, clock) {
+  // call once per frame: rebuilds the instance buffers when the camera moved / turned or the trees changed
+  frame(cam, clock, { night } = {}) {
     this.time = clock;
+    if (night !== undefined) this.night = !!night;
     const ce = cam.position.x, cn = -cam.position.z;
     const moved = Math.hypot(ce - this.last.e, cn - this.last.n);
     const dir = cam.getWorldDirection(new THREE.Vector3());
     const turned = dir.dot(this.last.dir) < Math.cos(THREE.MathUtils.degToRad(15));
     if (this.dirty || turned || moved > Math.max(12, this.detail.nearR * 0.15)) this.rebuild(ce, cn, cam);
-    const night = this.app.night || (this.app.settings.tod < 7.2 || this.app.settings.tod > 17.2);
-    const px = this.app.renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2));
-    this.lights.frame(this.time, this.lightsOn && this.season, night, px);
+    const h = this.renderer ? this.renderer.domElement.height : 800;
+    const px = h / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2));
+    this.lights.frame(this.time, this.lightsOn && this.season, this.night, px);
   }
 
   // view frustum widened by 20 degrees on every side, so small turns between rebuilds never show missing trees
@@ -315,9 +320,8 @@ export class Forest {
     if (cam) cam.getWorldDirection(this.last.dir);
     this.dirty = false;
     const D = this.detail;
-    const terrain = this.app.terrain;
-    const ex = terrain.exag, href = terrain.href;
-    const radius = this.layer.radius;
+    const ground = this.ground;
+    const radius = this.radius;
     const farR2 = radius * radius;
     const frustum = this.widenedFrustum(cam);
     const sph = new THREE.Sphere();
@@ -327,23 +331,21 @@ export class Forest {
     let nNear = 0, nMid = 0, nFar = 0, nSimple = 0, nBare = 0, culled = 0, fillers = 0;
     // pass 1: visible trees with their distance
     const vis = [];
-    for (const t of this.layer.tiles.values()) {
-      const T = t.trees;
-      if (!T) continue;
+    for (const T of this.patches.values()) {
       this.tileState(T);
       fillers += T.fillers || 0;
-      const keepTile = simple ? Math.min(1, this.layer.perTile / Math.max(1, T.n - (T.fillers || 0))) : 1;
+      const keepTile = simple ? Math.min(1, this.perPatch / Math.max(1, T.n - (T.fillers || 0))) : 1;
       for (let i = 0; i < T.n; i++) {
         const de = T.e[i] - ce, dn = T.nn[i] - cn;
         const d2 = de * de + dn * dn;
         if (d2 > farR2) continue;
         if (this.season && (T.fl[i] & F_HOME) && !(T.fl[i] & F_FILL) && T.prop[i] && d2 < 1200 * 1200) {
           const s = this.byId.get(T.sp[i]);
-          if (s && LIGHT_SPECIES.has(s.key)) lightsTrees.push({ e: T.e[i], n: T.nn[i], y: href + (T.g[i] - href) * ex - 0.1, h: T.h[i], cr: T.cr[i], id: T.id[i], propKey: T.prop[i] });
+          if (s && LIGHT_SPECIES.has(s.key)) lightsTrees.push({ e: T.e[i], n: T.nn[i], y: ground(T.g[i]) - 0.1, h: T.h[i], cr: T.cr[i], id: T.id[i], propKey: T.prop[i] });
         }
         if (simple && ((T.fl[i] & F_FILL) || (T.id[i] % 1000) >= keepTile * 1000)) continue;
         if (frustum && d2 > 30 * 30) {
-          const y = href + (T.g[i] - href) * ex;
+          const y = ground(T.g[i]);
           sph.center.set(T.e[i], y + T.h[i] * 0.5, -T.nn[i]);
           sph.radius = Math.max(T.h[i] * 0.6, T.cr[i] * 1.8);
           if (!frustum.intersectsSphere(sph)) { culled++; continue; }
@@ -356,8 +358,8 @@ export class Forest {
         const T = vis[k + 1], i = vis[k + 2];
         const sp = this.byId.get(T.sp[i]);
         if (!sp) continue;
-        // the per-tile cap thins dense forest; widen the kept crowns so the canopy stays closed from the air
-        const keep = Math.min(1, this.layer.perTile / Math.max(1, T.n - (T.fillers || 0)));
+        // the per-patch cap thins dense forest; widen the kept crowns so the canopy stays closed from the air
+        const keep = Math.min(1, this.perPatch / Math.max(1, T.n - (T.fillers || 0)));
         const boost = Math.min(1.6, 1 / Math.sqrt(keep));
         const o = i * 15;
         // leaf cover from phenology (grow x (1 - drop)): crown, bare branches, or both while leaves come and go
@@ -395,7 +397,7 @@ export class Forest {
       this.stats.nearEdge = +En.toFixed(1);
     }
     // pass 2: fill instanced meshes
-    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color(), c2 = new THREE.Color();
     const used = new Set();
     let tris = 0;
     for (const [key, b] of buckets) {
@@ -408,7 +410,7 @@ export class Forest {
         // simple archetypes (simple.js SIMPLE_MODELS): one shared geometry each, instanced for every species and season
         const sg = this.simpleGeo || (this.simpleGeo = simpleGeometries());
         geo = sg[key.slice(2)];
-        if (b.kind === 'bare') { mat = this.bareMat || (this.bareMat = makeBareMaterial(branchTexture(), { a2c: msaa(this.app.renderer) })); inst = {}; }
+        if (b.kind === 'bare') { mat = this.bareMat || (this.bareMat = makeBareMaterial(branchTexture(), { a2c: this.renderer ? msaa(this.renderer) : false })); inst = {}; }
         else { mat = this.simpleMat || (this.simpleMat = makeLeafMaterial()); inst = { iCover: 1 }; }
       }
       let im = this.meshes.get(key);
@@ -436,7 +438,7 @@ export class Forest {
         const boost = b.items[o5 + 4];
         const an = ((id >>> 3) % 6283) / 1000;
         q.setFromAxisAngle(up, an);
-        p.set(T.e[i], href + (T.g[i] - href) * ex - 0.1, -T.nn[i]);
+        p.set(T.e[i], ground(T.g[i]) - 0.1, -T.nn[i]);
         const aniso = 0.9 + 0.2 * ((id >>> 12) % 101) / 100;
         if (b.kind === 'simple' || b.kind === 'bare') {
           // old proportions: broadleaf crowns about a third as wide as tall, conifers narrower
@@ -448,7 +450,7 @@ export class Forest {
             s.set(w * 1.15 * aniso, h, w * 1.15 / aniso);
             m4.compose(p, q, s);
             im.setMatrixAt(j, m4);
-            const ci = sp._bark || (sp._bark = new THREE.Color(sp.bark));
+            const ci = c2.set(sp.bark);
             const v = 0.85 + 0.3 * st[o + 3] / 1.15;
             c.setRGB((ci.r * 0.6 + 0.1) * v, (ci.g * 0.6 + 0.09) * v, (ci.b * 0.6 + 0.08) * v);
             if (st[o + 14]) c.lerp(new THREE.Color(0.85, 0.88, 0.95), 0.25);
@@ -505,9 +507,7 @@ export class Forest {
   // species / phase of trees near a point (debug + tests)
   sample(e, n, r = 60) {
     const out = {};
-    for (const t of this.layer.tiles.values()) {
-      const T = t.trees;
-      if (!T) continue;
+    for (const T of this.patches.values()) {
       for (let i = 0; i < T.n; i++) {
         if (Math.hypot(T.e[i] - e, T.nn[i] - n) > r) continue;
         const k = this.byId.get(T.sp[i])?.key || T.sp[i];
@@ -515,5 +515,18 @@ export class Forest {
       }
     }
     return out;
+  }
+
+  dispose() {
+    for (const im of this.meshes.values()) { this.group.remove(im); im.geometry.dispose(); im.dispose(); }
+    this.meshes.clear();
+    for (const g of this.geos.values()) g.dispose();
+    this.geos.clear();
+    if (this.simpleGeo) for (const g of Object.values(this.simpleGeo)) g.dispose();
+    this.cards?.rt.dispose();
+    for (const m of [this.mat, this.midMat, this.farMat, this.simpleMat, this.bareMat]) m?.dispose();
+    this.bareMat?.map?.dispose();
+    this.atlas.dispose();
+    this.lights.geo.dispose(); this.lights.mat.dispose();
   }
 }

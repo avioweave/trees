@@ -1,0 +1,412 @@
+// AvioWeave Trees demo. window.demo exposes a small API for the headless tests and screenshots.
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import {
+  VERSION, SPECIES, SPECIES_TABLE, SEASONS, FORMS, TreeKit, Forest, makePatch, FLAGS, HolidayLights, LIGHT_SPECIES,
+  propertyStyle, simplePlan, simpleGeometries, makeLeafMaterial, makeBareMaterial, branchTexture, treeInstanceState,
+  mulberry32, hash32, holidaySeason, dayOfYear, phaseName,
+} from '../src/index.js';
+
+const $ = (id) => document.getElementById(id);
+const canvas = $('scene');
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+} catch (e) { canvas.hidden = true; document.querySelector('.nogl').hidden = false; throw e; }
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+renderer.info.autoReset = false;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;     // same look as AvioWeave Sim
+renderer.toneMappingExposure = 1.05;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(50, 1, 0.3, 6000);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = false;
+controls.maxPolarAngle = Math.PI * 0.495;
+const sun = new THREE.DirectionalLight(0xfff2dc, 2.1);
+sun.position.set(260, 420, 300);
+const hemi = new THREE.HemisphereLight(0xd6e6ff, 0x6d6450, 1.35);
+scene.add(sun, hemi);
+const groundMat = new THREE.MeshLambertMaterial({ color: 0x5f7a43 });
+
+const kit = new TreeKit({ renderer, outwardLight: true });
+const content = new THREE.Group();
+scene.add(content);
+const labels = [];
+const YEAR = 2026;
+const DSEASONS = [...SEASONS, { key: 'holiday', label: 'Holidays (Dec 20)', doy: 354 }];
+const dateOf = (doy) => new Date(YEAR, 0, doy);
+
+// ------------------------------------------------------------------ state
+const state = { view: 'gallery', species: 'red_maple', season: 'summer', seed: 0, lod: 'near', mode: 'procedural', night: false, lights: false };
+const fromHash = () => {
+  const q = new URLSearchParams(location.hash.slice(1));
+  for (const k of Object.keys(state)) if (q.has(k)) state[k] = typeof state[k] === 'boolean' ? q.get(k) === '1' : typeof state[k] === 'number' ? +q.get(k) || 0 : q.get(k);
+};
+const toHash = () => new URLSearchParams(Object.entries(state).map(([k, v]) => [k, typeof v === 'boolean' ? (v ? '1' : '0') : String(v)])).toString();
+
+for (const s of SPECIES) $('species').append(new Option(`${s.common}`, s.key));
+for (const s of DSEASONS) $('season').append(new Option(s.label, s.key));
+const season = () => DSEASONS.find((s) => s.key === state.season) || DSEASONS[2];
+
+// ------------------------------------------------------------------ helpers
+function label(text, pos) { labels.push({ text, pos: pos.clone(), el: null }); }
+function clearContent() {
+  for (const o of [...content.children]) { content.remove(o); if (!o.userData.shared) o.traverse?.((c) => { if (c.isInstancedMesh || c.userData.ground) c.geometry.dispose(); }); }
+  for (const l of labels) l.el?.remove();
+  labels.length = 0;
+  lights.points.visible = false;
+}
+function setGround(size, hilly) {
+  const s = season();
+  const winter = s.doy < 90 || s.doy > 320;
+  groundMat.color.set(s.snow ? 0xe8edf2 : winter ? 0x7a6e55 : s.doy > 280 ? 0x6f7442 : 0x5f7a43);
+  const g = new THREE.PlaneGeometry(size, size, hilly ? 160 : 1, hilly ? 160 : 1);
+  g.rotateX(-Math.PI / 2);
+  if (hilly) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, hill(p.getX(i), p.getZ(i))); g.computeVertexNormals(); }
+  const m = new THREE.Mesh(g, groundMat);
+  m.position.y = -0.05;
+  m.userData.ground = true;
+  content.add(m);
+}
+const lights = new HolidayLights();
+scene.add(lights.points);
+// a property id whose seeded style decorates in YEAR (deterministic)
+function decoratingProp(start) { for (let p = start; ; p++) if (propertyStyle(p, YEAR)) return p; }
+function lightTrees(list) {
+  // list: [{ x, y, z, h, cr, id }]; forced on in the single-tree views (the Forest applies the real Nov 22 - Jan 6 rule)
+  lights.rebuild(list.map((t, i) => ({ e: t.x, n: -t.z, y: t.y, h: t.h, cr: t.cr, id: (t.id >>> 0) % 85 === 0 ? t.id + 1 : t.id, propKey: decoratingProp(1 + i * 31) })), YEAR);
+  lights.points.visible = lights.count > 0;
+}
+const treeOpts = (sp, extra = {}) => ({ species: sp.key, seed: state.seed, dayOfYear: season().doy, snow: !!season().snow, u: 0.5, ...extra });
+
+// the simple-mode archetype of a tree (same plan, geometry and materials as Forest mode 'simple')
+let simpleGeo = null, simpleLeaf = null, simpleBare = null;
+function simpleTree(sp, H, W) {
+  simpleGeo ||= simpleGeometries(); simpleLeaf ||= makeLeafMaterial();
+  simpleBare ||= makeBareMaterial(branchTexture(), { a2c: renderer.getContext().getParameter(renderer.getContext().SAMPLES) > 1 });
+  const st = treeInstanceState(sp, { dayOfYear: season().doy, snow: !!season().snow, height: H });
+  const plan = simplePlan(sp.form, FORMS[sp.form].kind, st.state.grow * (1 - st.state.drop), state.seed);
+  const g = new THREE.Group();
+  const con = FORMS[sp.form].kind === 'con';
+  const w = con ? Math.max(W * 0.7, 0.15 * H) : Math.max(W * 0.9, 0.26 * H);
+  if (plan.leaf) {
+    const geo = simpleGeo[plan.leaf].clone();
+    geo.setAttribute('iCover', new THREE.InstancedBufferAttribute(new Float32Array([plan.cover]), 1));
+    const im = new THREE.InstancedMesh(geo, simpleLeaf, 1);
+    im.setMatrixAt(0, new THREE.Matrix4().makeScale(w, H, w));
+    const turn = con ? 0 : Math.min(1, st.iSummer[3] * 1.2);
+    const c = new THREE.Color().setRGB(...st.iSummer.slice(0, 3)).lerp(new THREE.Color().setRGB(...st.iLeaf.slice(0, 3)), turn);
+    if (season().snow) c.lerp(new THREE.Color(0.85, 0.88, 0.95), 0.35);
+    im.setColorAt(0, c);
+    g.add(im);
+  }
+  if (plan.bare) {
+    const im = new THREE.InstancedMesh(simpleGeo[plan.bare].clone(), simpleBare, 1);
+    im.setMatrixAt(0, new THREE.Matrix4().makeScale(w * 1.15, H, w * 1.15));
+    const b = new THREE.Color(sp.bark);
+    im.setColorAt(0, new THREE.Color((b.r * 0.6 + 0.1), (b.g * 0.6 + 0.09), (b.b * 0.6 + 0.08)));
+    g.add(im);
+  }
+  return g;
+}
+
+// ------------------------------------------------------------------ views
+let forest = null, fly = null;
+const VIEWS = {
+  gallery() {
+    const cols = 11, dx = 19, dz = 26;
+    const list = [];
+    SPECIES.forEach((sp, i) => {
+      const x = (i % cols - (cols - 1) / 2) * dx, z = (Math.floor(i / cols) - 1) * dz;
+      const H = (sp.height_m[0] + sp.height_m[1]) / 2 * 0.7;
+      const t = kit.tree(treeOpts(sp, { height: H }));
+      t.position.set(x, 0, z);
+      content.add(t);
+      label(sp.common, new THREE.Vector3(x, -1, z + 4));
+      if (LIGHT_SPECIES.has(sp.key)) list.push({ x, y: 0, z, h: H, cr: H * FORMS[sp.form].crown, id: hash32(i, 3) });
+    });
+    if (state.lights) lightTrees(list);
+    setGround(1400, false);
+    return { pos: [0, 36, 162], target: [0, 6, 4] };
+  },
+  seasons() {
+    const sp = SPECIES.find((s) => s.key === state.species) || SPECIES[0];
+    const H = (sp.height_m[0] + sp.height_m[1]) / 2 * 0.7, dx = Math.max(H * 0.75, H * FORMS[sp.form].crown * 2.6);
+    const list = SEASONS;
+    list.forEach((s, i) => {
+      const x = (i - (list.length - 1) / 2) * dx;
+      const t = kit.tree({ species: sp.key, seed: state.seed, dayOfYear: s.doy, snow: !!s.snow, height: H });
+      t.position.set(x, 0, 0);
+      content.add(t);
+      label(s.label, new THREE.Vector3(x, -1, 4));
+    });
+    setGround(1400, false);
+    return { pos: [0, H * 0.7, dx * 4.7], target: [0, H * 0.42, 0] };
+  },
+  matrix() {
+    const H = 9, dx = 8.5, dz = 22;
+    const rows = SEASONS;
+    rows.forEach((s, r) => {
+      const z = (r - (rows.length - 1) / 2) * dz;
+      SPECIES.forEach((sp, i) => {
+        const x = (i - (SPECIES.length - 1) / 2) * dx;
+        const t = kit.tree({ species: sp.key, seed: 0, lod: 'mid', dayOfYear: s.doy, snow: !!s.snow, height: H });
+        t.position.set(x, 0, z);
+        content.add(t);
+      });
+      label(s.label, new THREE.Vector3(-((SPECIES.length - 1) / 2) * dx + 12, H + 3.5, z));
+    });
+    setGround(1400, false);
+    return { pos: [0, 110, 235], target: [0, 0, 8] };
+  },
+  lods() {
+    const sp = SPECIES.find((s) => s.key === state.species) || SPECIES[0];
+    const H = (sp.height_m[0] + sp.height_m[1]) / 2 * 0.7, W = H * FORMS[sp.form].crown, dx = Math.max(H * 0.7, W * 2.5);
+    const items = [
+      ['near (LOD 0)', kit.tree(treeOpts(sp, { height: H, lod: 'near' }))],
+      ['mid (LOD 1)', kit.tree(treeOpts(sp, { height: H, lod: 'mid' }))],
+      ['far (LOD 2)', kit.tree(treeOpts(sp, { height: H, lod: 'far' }))],
+      ['mid impostor', kit.impostor(treeOpts(sp, { height: H, level: 'mid' }))],
+      ['far impostor', kit.impostor(treeOpts(sp, { height: H, level: 'far' }))],
+      ['simple', simpleTree(sp, H, W)],
+    ];
+    items.forEach(([name, obj], i) => {
+      const x = (i - (items.length - 1) / 2) * dx;
+      obj.position.set(x, 0, 0);
+      content.add(obj);
+      let tris = 0; obj.traverse((o) => { if (o.isMesh) tris += o.geometry.index ? o.geometry.index.count / 3 : o.geometry.attributes.position.count / 3; });
+      label(`${name} · ${Math.round(tris).toLocaleString('en-US')} tris`, new THREE.Vector3(x, -1, 3));
+    });
+    setGround(1400, false);
+    return { pos: [0, H * 0.65, dx * 4.0], target: [0, H * 0.42, 0] };
+  },
+  tree() {
+    const sp = SPECIES.find((s) => s.key === state.species) || SPECIES[0];
+    const H = (sp.height_m[0] + sp.height_m[1]) / 2 * 0.7;
+    const L = state.lod;
+    const t = L.startsWith('impostor') ? kit.impostor(treeOpts(sp, { height: H, level: L.slice(9) })) : kit.tree(treeOpts(sp, { height: H, lod: L }));
+    content.add(t);
+    if (state.lights && LIGHT_SPECIES.has(sp.key)) lightTrees([{ x: 0, y: 0, z: 0, h: Math.min(H, 17), cr: H * FORMS[sp.form].crown, id: 12 }]);
+    const st = treeInstanceState(sp, { dayOfYear: season().doy, height: H }).state;
+    label(`${sp.common} (${sp.latin}) · ${phaseName(st, sp)}`, new THREE.Vector3(0, -1, H * 0.4));
+    setGround(1400, false);
+    return { pos: [H * 0.9, H * 0.55, H * 1.6], target: [0, H * 0.45, 0] };
+  },
+  forest() {
+    if (!forest) forest = new Forest({ renderer, ground: (g) => g, mode: state.mode, detail: 'high', outwardLight: true });
+    forest.setMode(state.mode);
+    forest.setSnow(!!season().snow);
+    forest.setDate(dateOf(season().doy));
+    forest.setLights(state.lights);
+    if (!forest.patches.size) {
+      const t0 = performance.now();
+      for (const [k, recs] of forestRecords(2027)) forest.addPatch(k, recs);
+      forestStats.buildMs = Math.round(performance.now() - t0);
+    }
+    content.add(forest.group);
+    forest.group.userData.shared = true;
+    setGround(3000, true);
+    return { pos: [-40, hill(-40, 160) + 26, 160], target: [40, hill(40, 20) + 8, 20], fly: true };
+  },
+};
+
+// ------------------------------------------------------------------ the forest scene (seeded, no data files)
+function hill(x, z) { return 7 * Math.sin(x / 190 + 0.6) * Math.cos(z / 230) + 4 * Math.sin((x + z) / 97) + 2 * Math.cos(x / 61 - z / 83); }
+const forestStats = { trees: 0, patches: 0, buildMs: 0 };
+function forestRecords(seed) {
+  const R = mulberry32(seed);
+  const natives = SPECIES.filter((s) => !s.planted), yard = SPECIES.filter((s) => s.planted || ['red_maple', 'white_pine', 'dogwood', 'red_cedar'].includes(s.key));
+  const pick = (list, u) => list[Math.floor(u * list.length) % list.length];
+  const patches = new Map();
+  const put = (r) => { const k = `${Math.floor(r.e / 200)},${Math.floor(r.n / 200)}`; let a = patches.get(k); if (!a) patches.set(k, (a = [])); a.push(r); };
+  const meadow = (e, n) => Math.hypot(e - 30, n + 60) < 130 || Math.abs(n + 60 - 0.15 * e) < 9;      // a clearing and a lane
+  const S = 9, half = 650;
+  for (let e = -half; e < half; e += S) for (let n = -half; n < half; n += S) {
+    const x = e + (R() - 0.5) * S * 0.9, y = n + (R() - 0.5) * S * 0.9;
+    const dens = 0.5 + 0.5 * Math.sin(x / 140) * Math.cos(y / 170) + 0.25 * Math.sin((x - y) / 60);
+    if (R() > Math.min(0.95, dens + 0.25) || meadow(x, y)) { R(); R(); continue; }
+    // stands: hemlock / pines on the high ground, oaks and poplars elsewhere (a seeded mix, not real data)
+    const g = hill(x, -y), u = R();
+    const sp = g > 6 && u < 0.35 ? pick(natives.filter((s) => s.kind === 'conifer'), R()) : pick(natives, R());
+    const H = (sp.height_m[0] + (sp.height_m[1] - sp.height_m[0]) * (0.3 + 0.6 * R())) * 0.8;
+    put({ e: x, n: y, g: hill(x, -y), h: H, cr: H * FORMS[sp.form].crown, sp: sp.id, id: hash32(Math.round(x * 10), Math.round(y * 10), seed) });
+  }
+  // homesteads around the clearing: yard trees (planted species too) with a property id for holiday lights
+  for (let p = 0; p < 9; p++) {
+    const a = p / 9 * Math.PI * 2, cx = 30 + Math.cos(a) * 95, cy = -60 + Math.sin(a) * 95;
+    for (let i = 0; i < 6; i++) {
+      const sp = i < 3 ? pick(yard.filter((s) => LIGHT_SPECIES.has(s.key)), R()) : pick(yard, R());
+      const x = cx + (R() - 0.5) * 30, y = cy + (R() - 0.5) * 30, H = Math.min(16, (sp.height_m[0] + sp.height_m[1]) / 2 * 0.7);
+      put({ e: x, n: y, g: hill(x, -y), h: H, cr: H * FORMS[sp.form].crown, sp: sp.id, fl: FLAGS.HOME | (sp.planted ? FLAGS.PLANTED : 0), prop: 1000 + p * 7, id: hash32(p, i, seed) });
+    }
+  }
+  forestStats.trees = [...patches.values()].reduce((a, b) => a + b.length, 0);
+  forestStats.patches = patches.size;
+  return patches;
+}
+
+// fly camera: drag to look, WASD / arrows move, Q / E down / up, Shift faster, wheel = speed
+class Fly {
+  constructor(cam, el) {
+    this.cam = cam; this.el = el; this.keys = new Set(); this.speed = 25; this.yaw = 0; this.pitch = 0; this.enabled = false; this.drag = null; this.touches = 0;
+    el.addEventListener('pointerdown', (e) => { if (!this.enabled) return; this.drag = [e.clientX, e.clientY]; if (e.pointerType === 'touch') this.touches++; el.setPointerCapture(e.pointerId); });
+    el.addEventListener('pointerup', (e) => { this.drag = null; if (e.pointerType === 'touch') this.touches = Math.max(0, this.touches - 1); });
+    el.addEventListener('pointercancel', () => { this.drag = null; this.touches = 0; });
+    el.addEventListener('pointermove', (e) => {
+      if (!this.enabled || !this.drag) return;
+      this.yaw -= (e.clientX - this.drag[0]) * 0.004; this.pitch = Math.max(-1.45, Math.min(1.45, this.pitch - (e.clientY - this.drag[1]) * 0.004));
+      this.drag = [e.clientX, e.clientY];
+    });
+    el.addEventListener('wheel', (e) => { if (!this.enabled) return; e.preventDefault(); this.speed = Math.max(3, Math.min(400, this.speed * (e.deltaY > 0 ? 0.85 : 1.18))); }, { passive: false });
+    addEventListener('keydown', (e) => { if (this.enabled && !e.target.closest('select,input')) { this.keys.add(e.code); if (e.code.startsWith('Arrow')) e.preventDefault(); } });
+    addEventListener('keyup', (e) => this.keys.delete(e.code));
+  }
+  look(pos, target) {
+    this.cam.position.set(...pos);
+    const d = new THREE.Vector3(...target).sub(this.cam.position).normalize();
+    this.yaw = Math.atan2(-d.x, -d.z); this.pitch = Math.asin(d.y);
+    this.apply();
+  }
+  apply() { this.cam.quaternion.setFromEuler(new THREE.Euler(this.pitch, this.yaw, 0, 'YXZ')); }
+  step(dt) {
+    if (!this.enabled) return;
+    this.apply();
+    const k = this.keys, v = new THREE.Vector3();
+    if (k.has('KeyW') || k.has('ArrowUp') || this.touches >= 2) v.z -= 1;
+    if (k.has('KeyS') || k.has('ArrowDown')) v.z += 1;
+    if (k.has('KeyA') || k.has('ArrowLeft')) v.x -= 1;
+    if (k.has('KeyD') || k.has('ArrowRight')) v.x += 1;
+    if (k.has('KeyE') || k.has('Space')) v.y += 1;
+    if (k.has('KeyQ') || k.has('KeyC')) v.y -= 1;
+    if (!v.lengthSq()) return;
+    v.normalize().multiplyScalar(this.speed * dt * (k.has('ShiftLeft') || k.has('ShiftRight') ? 4 : 1));
+    const up = v.y; v.y = 0; v.applyQuaternion(this.cam.quaternion); v.y += up;
+    this.cam.position.add(v);
+    this.cam.position.y = Math.max(this.cam.position.y, hill(this.cam.position.x, this.cam.position.z) + 1.7);
+  }
+}
+fly = new Fly(camera, canvas);
+
+// ------------------------------------------------------------------ apply state
+function applyLook() {
+  const night = state.night;
+  sun.intensity = night ? 0.06 : 2.1;
+  hemi.intensity = night ? 0.22 : 1.35;
+  hemi.color.set(night ? 0x5a6a90 : 0xd6e6ff);
+  const sky = night ? 0x060b16 : season().snow ? 0xc9d4de : 0x9cc3e6;
+  scene.background = new THREE.Color(sky);
+  scene.fog = state.view === 'forest' ? new THREE.Fog(sky, 300, 1900) : null;
+  lights.frame(clock, state.lights, night, renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)));
+}
+function build() {
+  for (const el of document.querySelectorAll('[data-for]')) el.hidden = !el.dataset.for.split(' ').includes(state.view);
+  // holiday lights only make sense in the holiday season: switching them on jumps to Dec 20
+  if (state.lights && !holidaySeason(dateOf(season().doy)) && ['gallery', 'tree', 'forest'].includes(state.view)) state.season = 'holiday';
+  for (const k of ['view', 'species', 'season', 'lod', 'mode']) $(k).value = state[k];
+  $('seed').value = state.seed; $('seedOut').textContent = state.seed;
+  $('night').checked = state.night; $('lights').checked = state.lights;
+  clearContent();
+  const cam = VIEWS[state.view]?.() || VIEWS.gallery();
+  fly.enabled = !!cam.fly; controls.enabled = !cam.fly;
+  if (cam.fly) fly.look(cam.pos, cam.target);
+  else { camera.position.set(...cam.pos); controls.target.set(...cam.target); controls.update(); }
+  $('help').textContent = cam.fly ? 'Drag to look · W A S D / arrows to fly · Q / E down / up · Shift faster · wheel = speed (touch: two fingers fly)'
+    : state.view === 'lods' ? 'Same tree at every level, side by side. Drag to orbit, scroll to zoom.' : 'Drag to orbit, right-drag to pan, scroll to zoom.';
+  applyLook();
+  history.replaceState(null, '', '#' + toHash());
+  dirty = true;
+}
+for (const k of ['view', 'species', 'season', 'lod', 'mode']) $(k).addEventListener('change', () => { state[k] = $(k).value; if (k === 'season' && state.season !== 'holiday') state.lights = state.lights && holidaySeason(dateOf(season().doy)); build(); });
+$('seed').addEventListener('input', () => { state.seed = +$('seed').value; build(); });
+$('night').addEventListener('change', () => { state.night = $('night').checked; applyLook(); history.replaceState(null, '', '#' + toHash()); });
+$('lights').addEventListener('change', () => { state.lights = $('lights').checked; build(); });
+$('link').addEventListener('click', async () => { try { await navigator.clipboard.writeText(location.href); $('link').textContent = 'Copied'; } catch { $('link').textContent = 'See URL'; } setTimeout(() => { $('link').textContent = 'Link'; }, 1500); });
+addEventListener('hashchange', () => { fromHash(); build(); });
+
+// ------------------------------------------------------------------ loop
+let paused = false, dirty = true, clock = 0, last = performance.now(), fps = 0, ft = [];
+function resize() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  if (canvas.width !== Math.floor(w * renderer.getPixelRatio()) || canvas.height !== Math.floor(h * renderer.getPixelRatio())) {
+    renderer.setSize(w, h, false); camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix();
+  }
+}
+const v3 = new THREE.Vector3();
+function render(dt = 0) {
+  resize();
+  clock += dt;
+  fly.step(dt);
+  if (forest && state.view === 'forest') forest.frame(camera, clock, { night: state.night });
+  lights.frame(clock, state.lights, state.night, renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)));
+  renderer.info.reset();
+  renderer.render(scene, camera);
+  // labels
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  for (const l of labels) {
+    if (!l.el) { l.el = document.createElement('span'); l.el.textContent = l.text; $('labels').append(l.el); }
+    v3.copy(l.pos).project(camera);
+    const on = v3.z < 1 && Math.abs(v3.x) < 1.1 && Math.abs(v3.y) < 1.1;
+    l.el.style.display = on ? '' : 'none';
+    if (on) { l.el.style.left = `${(v3.x + 1) / 2 * w}px`; l.el.style.top = `${(1 - v3.y) / 2 * h}px`; }
+  }
+  const fs = forest && state.view === 'forest' ? forest.stats : null;
+  $('stats').textContent = `${fps.toFixed(0)} fps · ${renderer.info.render.calls} draws · ${(renderer.info.render.triangles / 1000).toFixed(0)}k tris` +
+    (fs ? `\n${forestStats.trees.toLocaleString('en-US')} trees + ${fs.fillers.toLocaleString('en-US')} fillers · ${forestStats.patches} patches\n` +
+      (fs.mode === 'simple' ? `simple ${fs.simple} · bare ${fs.bare}` : `near ${fs.near} · mid ${fs.mid} · far ${fs.far}`) + ` · lights ${fs.lightsBulbs}` : '') +
+    `\nv${VERSION}`;
+  dirty = false;
+}
+function loop(t) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.1, (t - last) / 1000); last = t;
+  ft.push(dt); if (ft.length > 30) ft.shift();
+  fps = ft.length / Math.max(1e-6, ft.reduce((a, b) => a + b, 0));
+  if (paused) return;
+  render(dt);
+}
+addEventListener('resize', () => { dirty = true; });
+
+// ------------------------------------------------------------------ test API
+window.demo = {
+  renderer, scene, camera, kit, state, species: SPECIES.map((s) => s.key), seasons: DSEASONS.map((s) => s.key), table: SPECIES_TABLE,
+  get forest() { return forest; },
+  pause() { paused = true; }, resume() { paused = false; },
+  set(s) { Object.assign(state, s); build(); },
+  render(dt = 0) { render(dt); },
+  look(pos, target) { if (fly.enabled) fly.look(pos, target); else { camera.position.set(...pos); controls.target.set(...target); controls.update(); } },
+  info() { return { state: { ...state }, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, forest: forest ? { ...forest.stats } : null, forestStats: { ...forestStats }, labels: labels.length, lights: lights.count }; },
+  gpu() { const gl = renderer.getContext(); const e = gl.getExtension('WEBGL_debug_renderer_info'); return e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'unknown'; },
+  // share of sampled pixels the trees change: render with and without everything but the ground and sky
+  treePixels() {
+    const read = () => { const gl = renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, b = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, b); return b; };
+    render(0); const a = read();
+    const hide = content.children.filter((o) => !o.userData.ground && o.visible); const lv = lights.points.visible;
+    for (const o of hide) o.visible = false; lights.points.visible = false;
+    renderer.render(scene, camera); const b = read();
+    for (const o of hide) o.visible = true; lights.points.visible = lv;
+    render(0);
+    let n = 0, tot = 0, colors = new Set();
+    for (let i = 0; i < a.length; i += 4 * 5) { tot++; if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 6) { n++; colors.add((a[i] >> 3) << 10 | (a[i + 1] >> 3) << 5 | (a[i + 2] >> 3)); } }
+    return { share: n / tot, colors: colors.size };
+  },
+  // share of pixels that differ from the sky color (nonblank check)
+  coverage() {
+    const gl = renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, b = new Uint8Array(w * h * 4);
+    gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, b);
+    const bg = scene.background; const br = Math.round(bg.r * 255), bgG = Math.round(bg.g * 255), bb = Math.round(bg.b * 255);
+    const gc = groundMat.color;
+    let n = 0, tot = 0;
+    for (let i = 0; i < b.length; i += 4 * 7) {
+      tot++;
+      const sky = Math.abs(b[i] - br) + Math.abs(b[i + 1] - bgG) + Math.abs(b[i + 2] - bb) < 12;
+      if (!sky) n++;
+    }
+    return { share: n / tot, ground: [gc.r, gc.g, gc.b] };
+  },
+};
+fromHash();
+build();
+render(0);
+requestAnimationFrame(loop);

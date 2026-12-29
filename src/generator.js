@@ -89,7 +89,7 @@ function crownPoints(R, F, n, lean) {
 }
 
 // species-level structure tweaks (white vs. chestnut vs. scarlet oak share the oak form but not its details);
-// the crown radius stays the form's so the tile builder's crown sizes still match
+// the crown radius stays the form's so crown sizes computed from FORMS (e.g. by a placement build) still match
 function speciesForm(sp) {
   const base = FORMS[sp.form];
   const R = mulberry32(hash32(...[...sp.key].map((c) => c.charCodeAt(0))));

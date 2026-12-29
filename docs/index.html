@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AvioWeave Trees demo</title>
+<meta name="description" content="Procedural three.js trees: 33 species, every season, near / mid / far levels and impostors, an instanced forest and holiday lights.">
+<link rel="icon" href="brand/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="brand/favicon-32.png">
+<link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
+<link rel="stylesheet" href="demo.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/" } }</script>
+</head>
+<body>
+<main>
+  <canvas id="scene" tabindex="0" aria-label="3D view of the generated trees"></canvas>
+  <p class="nogl" hidden>This browser can't draw 3D (no WebGL 2), so the trees can't be shown.</p>
+  <div id="labels" aria-hidden="true"></div>
+  <output id="stats" class="stats"></output>
+  <p id="help" class="help"></p>
+  <form class="bar" id="bar" onsubmit="return false">
+    <a class="home" href="https://avioweave.github.io/" title="AvioWeave: all libraries and apps"><img src="brand/avioweave-icon-rounded.svg" width="22" height="22" alt="AvioWeave"></a>
+    <strong class="title"><a href="https://github.com/lewismoten/avioweave-trees#readme" title="How to use it">AvioWeave Trees</a></strong>
+    <label>View <select id="view">
+      <option value="gallery">Every species</option>
+      <option value="seasons">One species, every season</option>
+      <option value="matrix">Every species x every season</option>
+      <option value="lods">Levels of detail + impostors</option>
+      <option value="tree">One tree</option>
+      <option value="forest">Forest (fly)</option>
+    </select></label>
+    <label data-for="seasons lods tree">Species <select id="species"></select></label>
+    <label data-for="gallery lods tree forest">Season <select id="season"></select></label>
+    <label data-for="gallery seasons tree lods">Seed <input type="range" id="seed" min="0" max="99" step="1" value="0"> <span id="seedOut">0</span></label>
+    <label data-for="tree">Level <select id="lod"><option value="near">near</option><option value="mid">mid</option><option value="far">far</option><option value="impostor-mid">mid impostor</option><option value="impostor-far">far impostor</option></select></label>
+    <label data-for="forest">Trees <select id="mode"><option value="procedural">procedural (LOD)</option><option value="simple">simple</option></select></label>
+    <label class="chk"><input type="checkbox" id="night"> Night</label>
+    <label class="chk"><input type="checkbox" id="lights"> Holiday lights</label>
+    <button type="button" id="link" title="Copy a link to this view">Link</button>
+  </form>
+</main>
+<script type="module" src="demo.js"></script>
+</body>
+</html>

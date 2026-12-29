@@ -450,6 +450,6 @@ export function makeCardMaterial(atlasTex, far) {
           normal *= faceDirection;
         #endif`);
   };
-  m.customProgramCacheKey = () => 'county-sim-tree-card-v1-' + (far ? 'far' : 'mid');
+  m.customProgramCacheKey = () => 'avioweave-trees-card-v1-' + (far ? 'far' : 'mid');
   return m;
 }

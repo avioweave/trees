@@ -1,6 +1,6 @@
-// The Lone Pine (Front Royal's landmark Eastern White Pine above the town, Skyline Drive near mile 4): a hero
-// skeleton in the tree library's format ({ segs, cards }, normalised to height 1, +y up, x east, z south) so the
-// library's v2 mesh builder, seasonal material and atlas draw it unchanged (models/lone-pine.js).
+// A hero tree: an old, wind-flagged eastern white pine (modeled on the Lone Pine landmark tree in AvioWeave Sim), as a
+// skeleton in the generator's format ({ segs, cards }, normalised to height 1, +y up, x east, z south) so
+// buildGeometry, the seasonal material and the atlas draw it unchanged. Options override LONE_PINE_DEFAULTS.
 //
 // Shape: an old, exposed, open-grown white pine on a windy ridge. Straight tall trunk with the lower third clear
 // (a few dead stubs), 7-9 tiers of long, near-horizontal limbs with upswept tips, foliage carried in flat layered

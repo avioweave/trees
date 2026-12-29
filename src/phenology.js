@@ -1,4 +1,4 @@
-// Seasonal state of a tree from its species phenology table (web/js/trees/species.json). Pure: no three.js, so the
+// Seasonal state of a tree from its species phenology table (species.json). Pure: no three.js, so the
 // node tests can import it. Dates are day-of-year at Front Royal (200 m); elevation shifts spring later and fall
 // earlier (Hopkins' bioclimatic law, an approximation), and each tree gets its own few days of jitter.
 

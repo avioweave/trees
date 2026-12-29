@@ -15,7 +15,8 @@
 // fall read as a thinning or filling crown over the branches). Pure planning code (no three.js use) is exported
 // for the node tests.
 import * as THREE from 'three';
-import { mergeGeometries } from '../../vendor/three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { makeCanvas } from './canvas.js';
 
 export const SIMPLE_MODELS = ['con', 'col', 'leaf', 'tall', 'bare0', 'bare1', 'bare2'];
 export const LEAF_NONE = 0.02, LEAF_FULL = 0.97;
@@ -98,8 +99,7 @@ function rng(seed) {
 }
 
 export function branchTexture() {
-  const S = 256, cv = document.createElement('canvas');
-  cv.width = cv.height = 2 * S;
+  const S = 256, cv = makeCanvas(2 * S, 2 * S);
   const g = cv.getContext('2d');
   g.lineCap = 'round';
   // rgb = shade (trunk darker, twigs lighter), alpha = coverage
@@ -190,7 +190,7 @@ export function makeLeafMaterial() {
       .replace('#include <common>', `#include <common>\n varying float vCover;\n ${NOISE}`)
       .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n if (simpleNoise(gl_FragCoord.xy) >= vCover) discard;');
   };
-  m.customProgramCacheKey = () => 'county-sim-simple-leaf-v1';
+  m.customProgramCacheKey = () => 'avioweave-trees-simple-leaf-v1';
   return m;
 }
 
@@ -238,6 +238,6 @@ export function makeBareMaterial(tex, { a2c = false } = {}) {
           normal *= faceDirection;
         #endif`);
   };
-  m.customProgramCacheKey = () => 'county-sim-simple-bare-v2' + (a2c ? '-a2c' : '');
+  m.customProgramCacheKey = () => 'avioweave-trees-simple-bare-v2' + (a2c ? '-a2c' : '');
   return m;
 }

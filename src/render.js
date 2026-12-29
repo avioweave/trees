@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { FORMS } from './generator.js';
 import { mulberry32 } from './generator.js';
+import { makeCanvas } from './canvas.js';
 
 // screen-space dither threshold shared by every tree level (impostor.js uses it too): two levels fading
 // over the same distance band keep complementary pixels
@@ -21,8 +22,7 @@ function cellUV(cell) {
 
 export function makeAtlas() {
   const S = 256, N = GRID;
-  const cv = document.createElement('canvas');
-  cv.width = cv.height = S * N;
+  const cv = makeCanvas(S * N, S * N);
   const g = cv.getContext('2d');
   const R = mulberry32(99);
   const at = (cell, fn) => { g.save(); g.translate((cell % N) * S, Math.floor(cell / N) * S); g.beginPath(); g.rect(0, 0, S, S); g.clip(); fn(); g.restore(); };
@@ -190,8 +190,11 @@ export function buildGeometry(tree, sp, lod) {
   return g;
 }
 
-// one shared material; all seasonal state is per instance
-export function makeTreeMaterial(atlas) {
+// one shared material; all seasonal state is per instance.
+// options.outwardLight (default false = AvioWeave Sim's look): light both faces of every leaf card from its
+// crown-outward normal, as the impostor material does; without it a card seen from behind takes the flipped normal
+// and reads near black against the sky.
+export function makeTreeMaterial(atlas, { outwardLight = false } = {}) {
   const m = new THREE.MeshLambertMaterial({ map: atlas, vertexColors: true, alphaTest: 0.42, side: THREE.DoubleSide });
   m.alphaToCoverage = true;
   m.onBeforeCompile = (sh) => {
@@ -231,8 +234,14 @@ export function makeTreeMaterial(atlas) {
         { float dth = treeDither(gl_FragCoord.xy); if (dth < vFade.x || dth >= 1.0 - vFade.y) discard; }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.95, 1.0), clamp(vSnow * 1.1, 0.0, 0.8));`);
+    if (outwardLight) {
+      sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
+        #ifdef DOUBLE_SIDED
+          normal *= faceDirection;
+        #endif`);
+    }
   };
-  m.customProgramCacheKey = () => 'county-sim-tree-v2';
+  m.customProgramCacheKey = () => 'avioweave-trees-v2' + (outwardLight ? '-out' : '');
   return m;
 }
 
