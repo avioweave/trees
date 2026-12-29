@@ -2,7 +2,7 @@
 
 # AvioWeave Trees
 
-[![AvioWeave Trees: 33 species. Four seasons. A flowering tree, a green summer oak, a red fall maple and a snowy bare tree stand side by side over a valley at sunset.](docs/social-preview-640.jpg)](docs/social-preview.jpg)
+[![AvioWeave Trees: From forest floor to canopy. A large old oak with acorns, fallen leaves and a seedling at its roots, a red maple behind it and misty ridges at sunrise.](docs/social-preview-640.jpg)](docs/social-preview.jpg)
 
 Procedural trees for three.js: 43 species of the eastern and southern United States (palms and southern pines
 included), each with real branches and leaf cards, each going through its own year (bud break, spring flowers,
@@ -402,4 +402,5 @@ litter discs add 8 draws and ~260k triangles there.
   habitats from the USDA Forest Service *Silvics of North America* (Agriculture Handbook 654, public domain); fall
   hues from USDA Forest Service species descriptions (public domain), approximate.
 * Demo: three.js r187 (MIT, `docs/vendor/three-LICENSE`) with its OrbitControls and BufferGeometryUtils add-ons.
-  The demo's forest layout is seeded random, not real data. AvioWeave icon (`docs/brand/`): artwork by Lewis Moten.
+  The demo's forest layout is seeded random, not real data. AvioWeave icon (`docs/brand/`): artwork by Lewis Moten. The AvioWeave name and icon and the social preview images
+  (`docs/social-preview*.jpg`) follow the [AvioWeave logo terms](https://github.com/avioweave/brand-kit/blob/main/TRADEMARKS.md), not the MIT license.
