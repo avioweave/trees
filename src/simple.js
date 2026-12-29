@@ -146,11 +146,32 @@ export function branchTexture() {
   side(S, 0, 29);
   top(0, S, 47);
   g.fillStyle = 'rgb(150,150,150)'; g.fillRect(S, S, S, S);
-  const tex = new THREE.CanvasTexture(cv);
+  const tex = new THREE.DataTexture(bleedTwigs(g.getImageData(0, 0, 2 * S, 2 * S).data, 2 * S), 2 * S, 2 * S, THREE.RGBAFormat);
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.needsUpdate = true;
   tex.colorSpace = THREE.NoColorSpace;
   tex.anisotropy = 4;
   tex.name = 'simple-bare-branches';
   return tex;
+}
+
+// Canvas pixels with no coverage are transparent BLACK, so the GPU's mipmaps averaged the twig shade toward black:
+// a far bare tree kept only a few near-black pixels (dark specks on the ground). Give every empty texel the twig
+// shade instead (alpha untouched) and flip the rows (canvas top = v 1, as CanvasTexture's flipY did).
+export const TWIG_BLEED = 110;
+export function bleedTwigs(rgba, size) {
+  const out = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    const src = y * size * 4, dst = (size - 1 - y) * size * 4;
+    for (let x = 0; x < size * 4; x += 4) {
+      const a = rgba[src + x + 3];
+      if (a === 0) { out[dst + x] = out[dst + x + 1] = out[dst + x + 2] = TWIG_BLEED; out[dst + x + 3] = 0; }
+      else { out[dst + x] = rgba[src + x]; out[dst + x + 1] = rgba[src + x + 1]; out[dst + x + 2] = rgba[src + x + 2]; out[dst + x + 3] = a; }
+    }
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------- materials
@@ -173,21 +194,50 @@ export function makeLeafMaterial() {
   return m;
 }
 
-// bare branches: texture rgb = shade, alpha = stochastic coverage (mipmaps thin far trees into a faint haze)
-export function makeBareMaterial(tex) {
+// bare branches: texture rgb = shade, alpha = twig coverage (mipmaps thin far trees into a faint haze).
+// The old discard test compared alpha with white noise at the SCREEN pixel (gl_FragCoord), so the few kept pixels of
+// a far tree re-rolled whenever the tree moved on screen: far bare trees became specks hopping around ("a dot that
+// moves", Lewis, Dec 29 2026). Now:
+//   a2c (the sim's canvas has MSAA): alpha to coverage. Each pixel's covered samples follow the mipmapped alpha, so
+//     twigs fade smoothly with distance and slide with the tree like any antialiased edge.
+//   no MSAA: a hashed alpha test, the threshold hashed per texel of the mip level being sampled plus a per-tree seed,
+//     so the kept pixels at least stick to the tree.
+const BARE_HASH = `
+  float bareHash(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+  float bareThreshold(vec2 uv, float seed) {
+    vec2 t = uv * 512.0;                                       // texture size (2 x 256 px cells)
+    float fp = max(length(dFdx(t)), length(dFdy(t)));          // texels per pixel
+    float lod = max(0.0, floor(log2(max(fp, 1e-6)) + 0.5));      // the mip level the sampler is reading
+    return bareHash(floor(t / exp2(lod)) + vec2(seed * 613.0, lod * 97.0));
+  }`;
+export function makeBareMaterial(tex, { a2c = false } = {}) {
   const m = new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide });
+  m.alphaToCoverage = a2c;
   m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\n varying float vSeed;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        #ifdef USE_INSTANCING
+          vSeed = fract(instanceMatrix[3].x * 0.1373 + instanceMatrix[3].z * 0.0711);
+        #else
+          vSeed = 0.0;
+        #endif`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\n ${NOISE}`)
+      .replace('#include <common>', `#include <common>\n varying float vSeed;\n ${BARE_HASH}`)
       .replace('#include <map_fragment>', `
         vec4 tx = texture2D(map, vMapUv);
-        if (tx.a < 0.99 && tx.a * 0.9 <= simpleNoise(gl_FragCoord.xy)) discard;     // solid wood stays solid
+        #ifdef ALPHA_TO_COVERAGE
+          if (tx.a < 0.04) discard;
+          diffuseColor.a = tx.a >= 0.99 ? 1.0 : tx.a * 0.9;                            // solid wood stays solid
+        #else
+          if (tx.a < 0.99 && tx.a * 0.9 <= bareThreshold(vMapUv, vSeed)) discard;
+        #endif
         diffuseColor.rgb *= tx.rgb;`)
       .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
         #ifdef DOUBLE_SIDED
           normal *= faceDirection;
         #endif`);
   };
-  m.customProgramCacheKey = () => 'county-sim-simple-bare-v1';
+  m.customProgramCacheKey = () => 'county-sim-simple-bare-v2' + (a2c ? '-a2c' : '');
   return m;
 }

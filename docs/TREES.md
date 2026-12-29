@@ -166,10 +166,16 @@ or so different trees and duplicate them while in the airplane if it helps with 
   (hemlock, spruce, cedar) evergreen cones, `leaf` / `tall` broadleaf crowns, and `bare0..2` leaf-off trees. Repeats
   are hidden by per-tree rotation, height, crown width (anisotropic), bark value and leaf colour jitter.
 * Bare trees: a thin trunk plus two crossed cards and a flat top card painted with branches and twigs (a 512 px
-  canvas texture made at start-up, no image files). Alpha is a white-noise screen-space test, so near trees show
-  crisp see-through branches and far ones thin, through the texture's mipmaps, into a faint grey-brown haze. Every
-  layer shares one threshold per pixel, so overlapping crowns never add up to a solid wall: from the air leaf-off
-  hillsides read grey-brown with evergreen dots, and the Lone Pine stays visible through bare street trees.
+  canvas texture made at start-up, no image files). Alpha is twig coverage, drawn with alpha to coverage (the
+  canvas is multisampled), so near trees show crisp see-through branches and far ones thin, through the texture's
+  mipmaps, into a faint grey-brown haze that slides with the tree. Coverage masks nest (a higher alpha covers the
+  samples of a lower one), so overlapping crowns never add up to a solid wall: from the air leaf-off hillsides read
+  grey-brown with evergreen dots, and the Lone Pine stays visible through bare street trees. Empty texels carry a
+  twig shade (`TWIG_BLEED`), or the mipmaps average toward black. Without multisampling a hashed alpha test (per
+  texel of the sampled mip level, per tree) stands in.
+  Don't go back to a screen-space threshold (`gl_FragCoord` noise) here: the kept pixels re-roll every time a tree
+  moves a pixel on screen, and with the dark mips far bare trees became a few black specks hopping around (Lewis,
+  Dec 29 2026: "trees are just a dot that moves"). `tests/js/trees_bare_stable.test.mjs`.
 * Leaf cover = `grow x (1 - drop)` from `phenology.js`. Cover >= 0.97: crown only (summer, same cost as before);
   <= 0.02: bare skeleton only (winter); between: both, the crown thinned by the same dither (leaf-out and fall drop).
   Fall colour comes from the same per-tree turn as before. Marcescent young beech / white oak hold about half their

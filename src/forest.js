@@ -155,6 +155,8 @@ export function addFillers(T, clear = null) {
 }
 
 // simple trees (cones, crowns, bare branch cards): web/js/trees/simple.js
+// bare cards use alpha to coverage when the canvas has multisampling (simple.js makeBareMaterial)
+const msaa = (r) => { try { const gl = r.getContext(); return gl.getParameter(gl.SAMPLES) > 1; } catch { return false; } };
 
 export class Forest {
   static async create(manifest, opts, app) {
@@ -406,7 +408,7 @@ export class Forest {
         // simple archetypes (simple.js SIMPLE_MODELS): one shared geometry each, instanced for every species and season
         const sg = this.simpleGeo || (this.simpleGeo = simpleGeometries());
         geo = sg[key.slice(2)];
-        if (b.kind === 'bare') { mat = this.bareMat || (this.bareMat = makeBareMaterial(branchTexture())); inst = {}; }
+        if (b.kind === 'bare') { mat = this.bareMat || (this.bareMat = makeBareMaterial(branchTexture(), { a2c: msaa(this.app.renderer) })); inst = {}; }
         else { mat = this.simpleMat || (this.simpleMat = makeLeafMaterial()); inst = { iCover: 1 }; }
       }
       let im = this.meshes.get(key);
