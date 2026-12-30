@@ -32,6 +32,14 @@ to hurricane Category 5, a date slider with a play button, a hardiness-zone sele
 close up on a branch or on the ground with its timeline chart, and a Virginia or Florida-coast forest to fly over or
 walk through by day or by night. The "classic" look shows v0.1.0 for comparison.
 
+**Materials catalog (new, opt-in):** https://avioweave.github.io/trees/docs/materials-catalog/ &mdash; a browsable
+review page of real habitat, catalog-specimen, leaf and fruit/nut images for all 44 species, searchable by name, from
+a new `materials/` library of baked PBR bark + leaf material maps (seasonal base colors, normal/height/roughness/
+transmission) and a working three.js loader (`materials/materials.js`). This is an **alternative to, not a
+replacement for**, the procedural system above &mdash; the library still draws every texture in code by default; see
+[`materials/README.md`](materials/README.md) and the minimal running example at
+[`docs/materials-demo.html`](https://avioweave.github.io/trees/docs/materials-demo.html).
+
 Plain JavaScript modules, no build step. [three.js](https://threejs.org/) is the only thing it needs (a peer
 dependency: you bring your own copy; tested with r187). Same species + seed + date = the same tree, every time.
 

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AvioWeave Trees: baked materials demo (opt-in)</title>
+<meta name="description" content="Minimal three.js example of the opt-in AvioWeave Trees material library: real baked bark and leaf materials via materials/materials.js.">
+<link rel="icon" href="./brand/favicon.ico" sizes="any">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/" } }</script>
+<style>
+html, body { margin: 0; height: 100%; background: #10202e; color: #e9eef2; font: 14px/1.4 system-ui, sans-serif; }
+#bar { position: fixed; top: 0; left: 0; right: 0; z-index: 2; display: flex; gap: 10px; align-items: center;
+  padding: 8px 14px; background: rgba(8, 16, 24, 0.85); }
+#bar a { color: #9fd6bd; }
+#bar select { font: inherit; }
+canvas { display: block; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <a href="materials-catalog/" title="Browse all 44 species' images">Materials catalog</a>
+  <label>Species <select id="species"></select></label>
+  <label>Season <select id="season">
+    <option value="spring">spring</option>
+    <option value="summer" selected>summer</option>
+    <option value="fall-early">fall-early</option>
+    <option value="fall-peak">fall-peak</option>
+    <option value="fall-late">fall-late</option>
+    <option value="winter">winter</option>
+  </select></label>
+  <span>Opt-in baked-material preview &mdash; the main <a href="index.html">procedural demo</a> still draws every texture in code.</span>
+</div>
+<canvas id="scene"></canvas>
+<script type="module">
+import * as THREE from 'three'
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { loadTreeMaterials } from '../materials/materials.js'
+
+const canvas = document.getElementById('scene')
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+renderer.outputColorSpace = THREE.SRGBColorSpace
+renderer.toneMapping = THREE.ACESFilmicToneMapping
+renderer.toneMappingExposure = 1.05
+
+const scene = new THREE.Scene()
+scene.background = new THREE.Color(0x1a2a1f)
+const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100)
+camera.position.set(0, 2, 6)
+const controls = new OrbitControls(camera, canvas)
+controls.target.set(0, 1.5, 0)
+
+const hemi = new THREE.HemisphereLight(0xd6e6ff, 0x6d6450, 1.35)
+scene.add(hemi)
+const sun = new THREE.DirectionalLight(0xffffff, 2.1)
+sun.position.set(3, 6, 2)
+scene.add(sun, sun.target)
+
+// Simple stand-in geometry: a trunk cylinder + a grid of leaf-card planes.
+// This is a materials-review scene, not the procedural tree library's own
+// geometry generator (src/) -- it exists only to show the baked bark/leaf
+// materials from materials/materials.js running in a real three.js scene.
+const trunkGeo = new THREE.CylinderGeometry(0.22, 0.32, 3, 10)
+const trunk = new THREE.Mesh(trunkGeo)
+trunk.position.y = 1.5
+scene.add(trunk)
+
+const cardGeo = new THREE.PlaneGeometry(1, 1)
+const leafCards = new THREE.InstancedMesh(cardGeo, undefined, 40)
+const dummy = new THREE.Object3D()
+let i = 0
+for (let a = 0; a < 20; a++) {
+  const ang = (a / 20) * Math.PI * 2
+  const r = 0.9 + Math.random() * 0.6
+  dummy.position.set(Math.cos(ang) * r, 2.6 + Math.random() * 1.2, Math.sin(ang) * r)
+  dummy.rotation.set(Math.random(), ang, 0)
+  dummy.scale.setScalar(0.6 + Math.random() * 0.5)
+  dummy.updateMatrix()
+  leafCards.setMatrixAt(i++, dummy.matrix)
+}
+scene.add(leafCards)
+
+let currentKit = null
+async function loadSpecies(key, season) {
+  if (currentKit) currentKit.dispose()
+  const kit = await loadTreeMaterials(THREE, '../materials/', key, season)
+  kit.repeatBark(1, 3)
+  trunk.material = kit.bark
+  leafCards.material = kit.leaf
+  kit.sunDirection.value.copy(sun.position).sub(sun.target.position).normalize()
+  kit.intensity.value = kit.state.transmissionGain
+  currentKit = kit
+}
+
+const speciesSel = document.getElementById('species')
+const seasonSel = document.getElementById('season')
+const manifest = await (await fetch('../materials/manifest.json')).json()
+for (const s of manifest.species) {
+  const opt = document.createElement('option')
+  opt.value = s.key
+  opt.textContent = s.common
+  speciesSel.appendChild(opt)
+}
+speciesSel.value = 'white_oak'
+
+async function refresh() { await loadSpecies(speciesSel.value, seasonSel.value) }
+speciesSel.onchange = refresh
+seasonSel.onchange = refresh
+await refresh()
+
+function resize() {
+  const w = innerWidth, h = innerHeight
+  renderer.setSize(w, h)
+  camera.aspect = w / h
+  camera.updateProjectionMatrix()
+}
+addEventListener('resize', resize)
+resize()
+
+function tick() {
+  controls.update()
+  renderer.render(scene, camera)
+  requestAnimationFrame(tick)
+}
+tick()
+</script>
+</body>
+</html>

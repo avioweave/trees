@@ -1,0 +1,50 @@
+<!doctype html><html lang="en"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AvioWeave • Tree materials</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1450px;background:#f3f2e9;color:#13382f;font:16px system-ui;padding:3%}h1,h2{font-family:Georgia;font-weight:400;margin:0}h1{font-size:clamp(32px,4vw,64px)}h2{font-size:27px;margin:16px 0 4px}p{line-height:1.5}small{letter-spacing:.14em;text-transform:uppercase}nav,section{display:flex;gap:16px;flex-wrap:wrap;margin:18px 0}label{display:grid;gap:6px;font-size:14px}select,input{font:inherit;accent-color:#24543a;max-width:100%}select{background:white;color:#173e31;padding:9px;border:1px solid #c2caba;border-radius:6px}figure{margin:0;flex:1;min-width:min(100%,280px)}canvas,img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain;background:var(--paper,#162b29);border-radius:8px}figcaption{margin:7px 0;font-weight:600}#photos figure{min-width:min(100%,156px)}a{color:inherit}#status{color:#7d461f}#hide{display:flex;align-items:center}footer{margin:3em 0}hr{border:0;border-top:1px solid #bbc4b6}
+</style>
+<small>AvioWeave / Trees</small><h1>Field & material library</h1>
+<nav><label>Species<select id="species"></select></label><label>Leaf state<select id="season"></select></label><label>Light direction<input id="angle" type="range" min="-180" max="180" value="36"></label><label>Sun through leaf<input type="range" id="sun" min="0" max="200" value="100"></label><label>Bark repeat<select id="repeat"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label><label>Background<input type=color id="color" value="#162b29"></label></nav>
+<h2 id="heading"></h2><i id="latin"></i><p id="status"></p>
+<section><figure><canvas width=512 height=512 id="leaf"></canvas><figcaption>Leaf • simulated lighting</figcaption></figure><figure><canvas width=512 height=512 id="bark"></canvas><figcaption>Bark • simulated lighting</figcaption></figure></section>
+<label id="hide"><input type=checkbox id="litter"> Show dry leaf specimen even when the winter canopy is bare</label>
+<p>Move the light past ±90° to backlight the leaf. Seasonal controls affect the materials above. The field photographs below show a fixed season. Select an image to open its file.</p>
+<hr><section id="photos"></section>
+<small>Texture files</small><section id="maps"></section>
+<footer>Generated artwork and estimated surface maps. For visualization only. See README.md for material settings and limitations.</footer>
+<script src="manifest.js"></script><script>
+const el=id=>document.getElementById(id),M=window.trees
+for(let [i,s] of M.species.entries())el('species').add(new Option(s.common,i))
+for(let n of M.states)el('season').add(new Option(n.replace('-',' '),n))
+el('season').value='summer'
+const tmp=document.createElement('canvas');tmp.width=tmp.height=512
+let ctx=tmp.getContext('2d',{willReadFrequently:true}),token=0,maps=null
+async function read(path){let im=new Image;im.src=window.thumbs[path]||path;await im.decode();ctx.clearRect(0,0,512,512);ctx.drawImage(im,0,0,512,512);return ctx.getImageData(0,0,512,512).data}
+function gallery(id,items){el(id).innerHTML=Object.entries(items).map(([label,path])=>'<figure><a href="'+path+'"><img alt="'+label+'" src="'+path+'"></a><figcaption>'+label+'</figcaption></figure>').join('')}
+async function update(){
+let id=++token,s=M.species[el('species').value],d=s.key+'/',state=s.seasons[el('season').value]
+el('heading').textContent=s.common;el('latin').textContent=s.latin
+el('status').textContent=(s.evergreen?'Evergreen':'Deciduous')+' · Suggested foliage density '+Math.round(state.retention*100)+'%'+(!state.retention?' · Bare in winter':'')
+let files=[state.leafColor,'leaf/normal.png','leaf/roughness.png','leaf/transmission.png','bark/basecolor.png','bark/normal.png','bark/roughness.png']
+gallery('photos',{'Habitat':d+s.habitat,'Tree':d+s.tree,'Leaf':d+s.leaf,[s.reproductionType]:d+s.reproductive,...(s.nut==='nut.png'?{'Nut':d+s.nut}:{})})
+gallery('maps',Object.fromEntries([...files,'leaf/height.png','leaf/opacity.png','bark/height.png'].map(p=>[p.split('.')[0],d+p])))
+let data=await Promise.all(files.map(p=>read(d+p)));if(id!==token)return;maps={state,data};paint()
+}
+function paint(){
+document.body.style.setProperty('--paper',el('color').value);if(!maps)return
+let {state,data}=maps,a=el('angle').value*Math.PI/180,x=Math.sin(a),z=Math.cos(a),sun=el('sun').value/100
+for(let id of ['leaf','bark']){
+let b=id==='bark',g=el(id).getContext('2d'),out=g.createImageData(512,512),d=out.data,[base,n,r,t]=data.slice(b?4:0)
+if(b||state.retention||el('litter').checked)for(let p=0;p<d.length;p+=4){
+if(!base[p+3])continue
+let nx=n[p]/127.5-1,nz=n[p+2]/127.5-1,dot=nx*x+nz*z,rough=r[p]/255+(b?state.barkRoughnessBias:state.roughnessBias)
+let back=b?0:Math.max(0,-dot)*t[p]/255*state.transmissionGain*sun
+let spec=40*(1-rough)*Math.max(0,nx*Math.sin(a/2)+nz*Math.cos(a/2))**(12+40*(1-rough))
+for(let j=0;j<3;j++)d[p+j]=base[p+j]*Math.sqrt(.16+.93*Math.max(0,dot)+back*(j===0?2.9:j===1?2.2:1.1))+spec
+d[p+3]=base[p+3]}
+g.putImageData(out,0,0);if(b){let rep=+el("repeat").value;ctx.putImageData(out,0,0);for(let i=0;i<rep;i++)for(let j=0;j<rep;j++)g.drawImage(tmp,i*512/rep,j*512/rep,512/rep,512/rep)}}
+}
+for(let id of ['season','species'])el(id).onchange=update
+for(let id of ['sun','angle','repeat','color','litter'])el(id).oninput=paint
+update()
+</script></html>

@@ -1,0 +1,4714 @@
+{
+  "resolution": 512,
+  "states": [
+    "spring",
+    "summer",
+    "fall-early",
+    "fall-peak",
+    "fall-late",
+    "winter"
+  ],
+  "species": [
+    {
+      "key": "white_oak",
+      "id": 1,
+      "common": "White oak",
+      "latin": "Quercus alba",
+      "kind": "broad",
+      "evergreen": false,
+      "pheno": {
+        "bud": 104,
+        "leaf": 128,
+        "color": 286,
+        "peak": 304,
+        "drop": 330
+      },
+      "optics": {
+        "flex": 0.8,
+        "flutter": 1,
+        "kappa": 2.3,
+        "thin": 0.75,
+        "sheen": 0.05,
+        "zones": [
+          3.5,
+          9
+        ]
+      },
+      "leafForm": "deep smooth rounded finger lobes",
+      "reproductionType": "acorn",
+      "habitat": "habitat.jpg",
+      "tree": "tree.png",
+      "leaf": "leaf.png",
+      "reproductive": "reproductive.png",
+      "nut": "reproductive.png",
+      "seasons": {
+        "spring": {
+          "leafColor": "leaf/spring.png",
+          "target": [
+            183,
+            200,
+            106
+          ],
+          "retention": 0.74,
+          "roughnessBias": -0.06,
+          "transmissionGain": 1.13,
+          "barkRoughnessBias": -0.035
+        },
+        "summer": {
+          "leafColor": "leaf.png",
+          "target": [
+            63,
+            95,
+            44
+          ],
+          "retention": 1,
+          "roughnessBias": 0,
+          "transmissionGain": 1,
+          "barkRoughnessBias": 0
+        },
+        "fall-early": {
+          "leafColor": "leaf/fall-early.png",
+          "target": [
+            91,
+            83,
+            45
+          ],
+          "retention": 0.98,
+          "roughnessBias": 0.025,
+          "transmissionGain": 0.95,
+          "barkRoughnessBias": 0
+        },
+        "fall-peak": {
+          "leafColor": "leaf/fall-peak.png",
+          "target": [
+            140,
+            59,
+            44
+          ],
+          "retention": 0.87,
+          "roughnessBias": 0.06,
+          "transmissionGain": 0.89,
+          "barkRoughnessBias": 0.01
+        },
+        "fall-late": {
+          "leafColor": "leaf/fall-late.png",
+          "target": [
+            122,
+            79,
+            45
+          ],
+          "retention": 0.38,
+          "roughnessBias": 0.12,
+          "transmissionGain": 0.74,
+          "barkRoughnessBias": 0.02
+        },
+        "winter": {
+          "leafColor": "leaf/winter.png",
+          "target": [
+            154,
+            106,
+            65
+          ],
+          "retention": 0.1,
+          "roughnessBias": 0.17,
+          "transmissionGain": 0.56,
+          "barkRoughnessBias": 0.03
+        }
+      }
+    },
+    {
+      "key": "chestnut_oak",
+      "id": 2,
+      "common": "Chestnut oak",
+      "latin": "Quercus montana",
+      "kind": "broad",
+      "evergreen": false,
+      "pheno": {
+        "bud": 103,
+        "leaf": 126,
+        "color": 284,
+        "peak": 300,
+        "drop": 322
+      },
+      "optics": {
+        "flex": 0.85,
+        "flutter": 1,
+        "kappa": 2.3,
+        "thin": 0.75,
+        "sheen": 0.05,
+        "zones": [
+          4.5,
+          8
+        ]
+      },
+      "leafForm": "long oval regular rounded coarse scallops around margin",
+      "reproductionType": "acorn",
+      "habitat": "habitat.jpg",
+      "tree": "tree.png",
+      "leaf": "leaf.png",
+      "reproductive": "reproductive.png",
+      "nut": "reproductive.png",
+      "seasons": {
+        "spring": {
+          "leafColor": "leaf/spring.png",
+          "target": [
+            184,
+            196,
+            108
+          ],
+          "retention": 0.74,
+          "roughnessBias": -0.06,
+          "transmissionGain": 1.13,
+          "barkRoughnessBias": -0.035
+        },
+        "summer": {
+          "leafColor": "leaf.png",
+          "target": [
+            64,
+            95,
+            45
+          ],
+          "retention": 1,
+          "roughnessBias": 0,
+          "transmissionGain": 1,
+          "barkRoughnessBias": 0
+        },
+        "fall-early": {
+          "leafColor": "leaf/fall-early.png",
+          "target": [
+            99,
+            89,
+            47
+          ],
+          "retention": 0.98,
+          "roughnessBias": 0.025,
+          "transmissionGain": 0.95,
+          "barkRoughnessBias": 0
+        },
+        "fall-peak": {
+          "leafColor": "leaf/fall-peak.png",
+          "target": [
+            168,
+            116,
+            44
+          ],
+          "retention": 0.87,
+          "roughnessBias": 0.06,
+          "transmissionGain": 0.89,
+          "barkRoughnessBias": 0.01
+        },
+        "fall-late": {
+          "leafColor": "leaf/fall-late.png",
+          "target": [
+            128,
+            84,
+            46
+          ],
+          "retention": 0.38,
+          "roughnessBias": 0.12,
+          "transmissionGain": 0.74,
+          "barkRoughnessBias": 0.02
+        },
+        "winter": {
+          "leafColor": "leaf/winter.png",
+          "target": [
+            154,
+            106,
+            65
+          ],
+          "retention": 0,
+          "roughnessBias": 0.17,
+          "transmissionGain": 0.56,
+          "barkRoughnessBias": 0.03
+        }
+      }
+    },
+    {
+      "key": "red_oak",
+      "id": 3,
+      "common": "Northern red oak",
+      "latin": "Quercus rubra",
+      "kind": "broad",
+      "evergreen": false,
+      "pheno": {
+        "bud": 102,
+        "leaf": 124,
+        "color": 285,
+        "peak": 302,
+        "drop": 326
+      },
+      "optics": {
+        "flex": 0.85,
+        "flutter": 1,
+        "kappa": 2.3,
+        "thin": 0.75,
+        "sheen": 0.05,
+        "zones": [
+          3.5,
+          8
+        ]
+      },
+      "leafForm": "broad pointed bristled lobes moderately deep sinuses",
+      "reproductionType": "acorn",
+      "habitat": "habitat.jpg",
+      "tree": "tree.png",
+      "leaf": "leaf.png",
+      "reproductive": "reproductive.png",
+      "nut": "reproductive.png",
+      "seasons": {
+        "spring": {
+          "leafColor": "leaf/spring.png",
+          "target": [
+            196,
+            184,
+            106
+          ],
+          "retention": 0.74,
+          "roughnessBias": -0.06,
+          "transmissionGain": 1.13,
+          "barkRoughnessBias": -0.035
+        },
+        "summer": {
+          "leafColor": "leaf.png",
+          "target": [
+            60,
+            90,
+            42
+          ],
+          "retention": 1,
+          "roughnessBias": 0,
+          "transmissionGain": 1,
+          "barkRoughnessBias": 0
+        },
+        "fall-early": {
+          "leafColor": "leaf/fall-early.png",
+          "target": [
+            98,
+            80,
+            42
+          ],
+          "retention": 0.98,
+          "roughnessBias": 0.025,
+          "transmissionGain": 0.95,
+          "barkRoughnessBias": 0
+        },
+        "fall-peak": {
+          "leafColor": "leaf/fall-peak.png",
+          "target": [
+            143,
+            47,
+            32
+          ],
+          "retention": 0.87,
+          "roughnessBias": 0.06,
+          "transmissionGain": 0.89,
+          "barkRoughnessBias": 0.01
+        },
+        "fall-late": {
+          "leafColor": "leaf/fall-late.png",
+          "target": [
+            129,
+            79,
+            43
+          ],
+          "retention": 0.38,
+          "roughnessBias": 0.12,
+          "transmissionGain": 0.74,
+          "barkRoughnessBias": 0.02
+        },
+        "winter": {
+          "leafColor": "leaf/winter.png",
+          "target": [
+            154,
+            106,
+            65
+          ],
+          "retention": 0,
+          "roughnessBias": 0.17,
+          "transmissionGain": 0.56,
+          "barkRoughnessBias": 0.03
+        }
+      }
+    },
+    {
+      "key": "scarlet_oak",
+      "id": 4,
+      "common": "Scarlet oak",
+      "latin": "Quercus coccinea",
+      "kind": "broad",
+      "evergreen": false,
+      "pheno": {
+        "bud": 102,
+        "leaf": 124,
+        "color": 282,
+        "peak": 298,
+        "drop": 322
+      },
+      "optics": {
+        "flex": 0.9,
+        "flutter": 1,
+        "kappa": 2.3,
+        "thin": 0.8,
+        "sheen": 0.12,
+        "zones": [
+          4.5,
+          9
+        ]
+      },
+      "leafForm": "deep narrow U-cut sinuses bristle tipped pointed lobes",
+      "reproductionType": "acorn",
+      "habitat": "habitat.jpg",
+      "tree": "tree.png",
+      "leaf": "leaf.png",
+      "reproductive": "reproductive.png",
+      "nut": "reproductive.png",
+      "seasons": {
+        "spring": {
+          "leafColor": "leaf/spring.png",
+          "target": [
+            194,
+            176,
+            106
+          ],
+          "retention": 0.74,
+          "roughnessBias": -0.06,
+          "transmissionGain": 1.13,
+          "barkRoughnessBias": -0.035
+        },
+        "summer": {
+          "leafColor": "leaf.png",
+          "target": [
+            61,
+            92,
+            43
+          ],
+          "retention": 1,
+          "roughnessBias": 0,
+          "transmissionGain": 1,
+          "barkRoughnessBias": 0
+        },
+        "fall-early": {
+          "leafColor": "leaf/fall-early.png",
+          "target": [
+            108,
+            62,
+            35
+          ],
+          "retention": 0.98,
+          "roughnessBias": 0.025,
+          "transmissionGain": 0.95,
+          "barkRoughnessBias": 0
+        },
+        "fall-peak": {
+          "leafColor": "leaf/fall-peak.png",
+          "target": [
+            178,
+            31,
+            24
+          ],
+          "retention": 0.87,
+          "roughnessBias": 0.06,
+          "transmissionGain": 0.89,
+          "barkRoughnessBias": 0.01
+        },
+        "fall-late": {
+          "leafColor": "leaf/fall-late.png",
+          "target": [
+            137,
+            63,
+            37
+          ],
+          "retention": 0.38,
+          "roughnessBias": 0.12,
+          "transmissionGain": 0.74,
+          "barkRoughnessBias": 0.02
+        },
+        "winter": {
+          "leafColor": "leaf/winter.png",
+          "target": [
+            154,
+            106,
+            65
+          ],
+          "retention": 0,
+          "roughnessBias": 0.17,
+          "transmissionGain": 0.56,
+          "barkRoughnessBias": 0.03
+        }
+      }
+    },
+    {
+      "key": "black_oak",
+      "id": 5,
+      "common": "Black oak",
+      "latin": "Quercus velutina",
+      "kind": "broad",
+      "evergreen": false,
+      "pheno": {
+        "bud": 103,
+        "leaf": 125,
+        "color": 285,
+        "peak": 302,
+        "drop": 325
+      },
+      "optics": {
+        "flex": 0.85,
+        "flutter": 1,
+        "kappa": 2.3,
+        "thin": 0.75,
+        "sheen": 0.1,
+        "zones": [
+          3.5,
+          9
+        ]
+      },
+      "leafForm": "shiny wide sharply bristle tipped lobes",
+      "reproductionType": "acorn",
+      "habitat": "habitat.jpg",
+      "tree": "tree.png",
+      "leaf": "leaf.png",
+      "reproductive": "reproductive.png",
+      "nut": "reproductive.png",
+      "seasons": {
+        "spring": {
+          "leafColor": "leaf/spring.png",
+          "target": [
+            192,
+            168,
+            106
+          ],
+          "retention": 0.74,
+          "roughnessBias": -0.06,
+          "transmissionGain": 1.13,
+          "barkRoughnessBias": -0.035
+        },
+        "summer": {
+          "leafColor": "leaf.png",
+          "target": [
+            57,
+            87,
+            42
+          ],
+          "retention": 1,
+          "roughnessBias": 0,
+          "transmissionGain": 1,
+          "barkRoughnessBias": 0
+        },
+        "fall-early": {
+          "leafColor": "leaf/fall-early.png",
+          "target": [
+            89,
+            75,
+            42
+          ],
+          "retention": 0.98,
+          "roughnessBias": 0.025,
+          "transmissionGain": 0.95,
+          "barkRoughnessBias": 0
+        },
+        "fall-peak": {
+          "leafColor": "leaf/fall-peak.png",
+          "target": [
+            139,
+            76,
+            36
+          ],
+          "retention": 0.87,
+          "roughnessBias": 0.06,
+          "transmissionGain": 0.89,
+          "barkRoughnessBias": 0.01
+        },
+        "fall-late": {
+          "leafColor": "leaf/fall-late.png",
+          "target": [
+            122,
+            75,
+            43
+          ],
+          "retention": 0.38,
+          "roughnessBias": 0.12,
+          "transmissionGain": 0.74,
+          "barkRoughnessBias": 0.02
+        },
+        "winter": {
+          "leafColor": "leaf/winter.png",
+          "target": [
+            154,
+            106,
+            65
+          ],
+          "retention": 0,
+          "roughnessBias": 0.17,
+          "transmissionGain": 0.56,
+          "barkRoughnessBias": 0.03
+        }
+      }
+    },
+    {
+      "key": "red_maple",
+      "id": 6,
+      "common": "Red maple",
+      "latin": "Acer rubrum",
+      "kind": "broad",
+      "evergreen": false,
+      "pheno": {
+        "bud": 97,
+        "leaf": 118,
+        "flower": [
+          68,
+          90
+        ],
+        "color": 264,
+        "peak": 285,
+        "drop": 305
+      },
+      "optics": {
+        "flex": 1,
+        "flutter": 1.3,
+        "kappa": 2.6,
+        "thin": 0.85,
+        "sheen": 0.05,
+        "zones": [
+          3,
+          9.5
+        ]
+      },
+      "leafForm": "three prominent serrated lobes shallow V notches red petiole",
+      "reproductionType": "samara",
+      "habitat": "habitat.jpg",
+      "tree": "tree.png",
+      "leaf": "leaf.png",
+      "reproductive": "reproductive.png",
+      "seasons": {
+        "spring": {
+          "leafColor": "leaf/spring.png",
+          "target": [
+            200,
+            74,
+            58
+          ],
+          "retention": 0.74,
+          "roughnessBias": -0.06,
+          "transmissionGain": 1.13,
+          "barkRoughnessBias": -0.035
+        },
+        "summer": {
+          "leafColor": "leaf.png",
+          "target": [
+            69,
+            106,
+            48
+          ],
+          "retention": 1,
+          "roughnessBias": 0,
+          "transmissionGain": 1,
+          "barkRoughnessBias": 0
+        },
+        "fall-early": {
+          "leafColor": "leaf/fall-early.png",
+          "target": [
+            164,
+            114,
+            36
+          ],
+          "retention": 0.98,
+          "roughnessBias": 0.025,
+          "transmissionGain": 0.95,
+          "barkRoughnessBias": 0
+        },
+        "fall-peak": {
+          "leafColor": "leaf/fall-peak.png",
+          "target": [
+            209,
+            38,
+            27
+          ],
+          "retention": 0.87,
+          "roughnessBias": 0.06,
+          "transmissionGain": 0.89,
+          "barkRoughnessBias": 0.01
+        },
+        "fall-late": {
+          "leafColor": "leaf/fall-late.png",
+          "target": [
+            181,
+            102,
+            36
+          ],
+          "retention": 0.38,
+          "roughnessBias": 0.12,
+          "transmissionGain": 0.74,
+          "barkRoughnessBias": 0.02
+        },
+        "winter": {
+          "leafColor": "leaf/winter.png",
+          "target": [
+            154,
+            106,
+            65
+          ],
+          "retention": 0,
+          "roughnessBias": 0.17,
+          "transmissionGain": 0.56,
+          "barkRoughnessBias": 0.03
+        }
+      }
+    },
+    {
+      "key": "sugar_maple",
+      "id": 7,
+      "common": "Sugar maple",
+      "latin": "Acer saccharum",
+      "kind": "broad",
+      "evergreen": false,
+      "pheno": {
+        "bud": 99,
+        "leaf": 122,
+        "color": 275,
+        "peak": 292,
+        "drop": 310
+      },
+      "optics": {
+        "flex": 1,
+        "flutter": 1,
+        "kappa": 3,
+        "thin": 0.85,
+        "sheen": 0.05,
+        "zones": [
+          3,
+          8
+        ]
+      },
+      "leafForm": "five lobes smooth U shaped sinuses few pointed tips",
+      "reproductionType": "samara",
+      "habitat": "habitat.jpg",
+      "tree": "tree.png",
+      "leaf": "leaf.png",
+      "reproductive": "reproductive.png",
+      "seasons": {
+        "spring": {
+          "leafColor": "leaf/spring.png",
+          "target": [
+            200,
+            208,
+            112
+          ],
+          "retention": 0.74,
+          "roughnessBias": -0.06,
+          "transmissionGain": 1.13,
+          "barkRoughnessBias": -0.035
+        },
+        "summer": {
+          "leafColor": "leaf.png",
+          "target": [
+            62,
+            101,
+            48
+          ],
+          "retention": 1,
+          "roughnessBias": 0,
+          "transmissionGain": 1,
+          "barkRoughnessBias": 0
+        },
+        "fall-early": {
+          "leafColor": "leaf/fall-early.png",
+          "target": [
+            169,
+            148,
+            40
+          ],
+          "retention": 0.98,
+          "roughnessBias": 0.025,
+          "transmissionGain": 0.95,
+          "barkRoughnessBias": 0
+        },
+        "fall-peak": {
+          "leafColor": "leaf/fall-peak.png",
+          "target": [
+            233,
+            128,
+            28
+          ],
+          "retention": 0.87,
+          "roughnessBias": 0.06,
+          "transmissionGain": 0.89,
+          "barkRoughnessBias": 0.01
+        },
+        "fall-late": {
+          "leafColor": "leaf/fall-late.png",
+          "target": [
+            188,
+            131,
+            39
+          ],
+          "retention": 0.38,
+          "roughnessBias": 0.12,
+          "transmissionGain": 0.74,
+          "barkRoughnessBias": 0.02
+        },
+        "winter": {
+          "leafColor": "leaf/winter.png",
+          "target": [
+            154,
+            106,
+            65
+          ],
+          "retention": 0,
+          "roughnessBias": 0.17,
+          "transmissionGain": 0.56,
+          "barkRoughnessBias": 0.03
+        }
+      }
+    },
+    {
+      "key": "tulip_poplar",
+      "id": 8,
+      "common": "Tulip poplar",
+      "latin": "Liriodendron tulipifera",
+      "kind": "broad",
+      "evergreen": false,
+      "pheno": {
+        "bud": 93,
+        "leaf": 116,
+        "flower": [
+          128,
+          150
+        ],
+        "color": 262,
+        "peak": 285,
+        "drop": 304
+      },
+      "optics": {
+        "flex": 1,
+        "flutter": 1.4,
+        "kappa": 2.2,
+        "thin": 0.85,
+        "sheen": 0.05,
+        "zones": [
+          4.5,
+          9
+        ]
+      },
+      "leafForm": "four points distinctive squared off notched cat-face top",
+      "reproductionType": "aggregate",
+      "habitat": "habitat.jpg",
+      "tree": "tree.png",
+      "leaf": "leaf.png",
+      "reproductive": "reproductive.png",
+      "seasons": {
+        "spring": {
+          "leafColor": "leaf/spring.png",
+          "target": [
+            185,
+            212,
+            122
+          ],
+          "retention": 0.74,
+          "roughnessBias": -0.06,
+          "transmissionGain": 1.13,
+          "barkRoughnessBias": -0.035
+        },
+        "summer": {
+          "leafColor": "leaf.png",
+          "target": [
+            74,
+            112,
+            50
+          ],
+          "retention": 1,
+          "roughnessBias": 0,
+          "transmissionGain": 1,
+          "barkRoughnessBias": 0
+        },
+        "fall-early": {
+          "leafColor": "leaf/fall-early.png",
+          "target": [
+            160,
+            145,
+            46
+          ],
+          "retention": 0.98,
+          "roughnessBias": 0.025,
+          "transmissionGain": 0.95,
+          "barkRoughnessBias": 0
+        },
+        "fall-peak": {
+          "leafColor": "leaf/fall-peak.png",
+          "target": [
+            232,
+            196,
+            42
+          ],
+          "retention": 0.87,
+          "roughnessBias": 0.06,
+          "transmissionGain": 0.89,
+          "barkRoughnessBias": 0.01
+        },
+        "fall-late": {
+          "leafColor": "leaf/fall-late.png",
+          "target": [
+            176,
+            125,
+            44
+          ],
+          "retention": 0.38,
+          "roughnessBias": 0.12,
+          "transmissionGain": 0.74,
+          "barkRoughnessBias": 0.02
+        },
+        "winter": {
+          "leafColor": "leaf/winter.png",
+          "target": [
+            154,
+            106,
+            65
+          ],
+          "retention": 0,
+          "roughnessBias": 0.17,
+          "transmissionGain": 0.56,
+          "barkRoughnessBias": 0.03
+        }
+      }
+    },
+    {
+      "key": "mockernut",
+      "id": 9,
+      "common": "Mockernut hickory",
+      "latin": "Carya tomentosa",
+      "kind": "broad",
+      "evergreen": false,
+      "pheno": {
+        "bud": 99,
+        "leaf": 125,
+        "color": 275,
+        "peak": 292,
+        "drop": 310
+      },
+      "optics": {
+        "flex": 1,
+        "flutter": 1.2,
+        "kappa": 1.9,
+        "thin": 0.85,
+        "sheen": 0.05,
+        "zones": [
+          4.5,
+          9
+        ]
+      },
+      "leafForm": "compound pinnate 7 broad finely toothed leaflets terminal largest",
+      "reproductionType": "hickory",
+      "habitat": "habitat.jpg",
+      "tree": "tree.png",
+      "leaf": "leaf.png",
+      "reproductive": "reproductive.png",
+      "nut": "nut.png",
+      "seasons": {
+        "spring": {
+          "leafColor": "leaf/spring.png",
+          "target": [
+            198,
+            204,
+            120
+          ],
+          "retention": 0.74,
+          "roughnessBias": -0.06,
+          "transmissionGain": 1.13,
+          "barkRoughnessBias": -0.035
+        },
+        "summer": {
+          "leafColor": "leaf.png",
+          "target": [
+            65,
+            98,
+            45
+          ],
+          "retention": 1,
+          "roughnessBias": 0,
+          "transmissionGain": 1,
+          "barkRoughnessBias": 0
+        },
+        "fall-early": {
+          "leafColor": "leaf/fall-early.png",
+          "target": [
+            144,
+            125,
+            36
+          ],
+          "retention": 0.98,
+          "roughnessBias": 0.025,
+          "transmissionGain": 0.95,
+          "barkRoughnessBias": 0
+        },
+        "fall-peak": {
+          "leafColor": "leaf/fall-peak.png",
+          "target": [
+            216,
+            167,
+            32
+          ],
+          "retention": 0.87,
+          "roughnessBias": 0.06,
+          "transmissionGain": 0.89,
+          "barkRoughnessBias": 0.01
+        },
+        "fall-late": {
+          "leafColor": "leaf/fall-late.png",
+          "target": [
+            165,
+            113,
+            37
+          ],
+          "retention": 0.38,
+          "roughnessBias": 0.12,
+          "transmissionGain": 0.74,
+          "barkRoughnessBias": 0.02
+        },
+        "winter": {
+          "leafColor": "leaf/winter.png",
+          "target": [
+            154,
+            106,
+            65
+          ],
+          "retention": 0,
+          "roughnessBias": 0.17,
+          "transmissionGain": 0.56,
+          "barkRoughnessBias": 0.03
+        }
+      }
+    },
+    {
+      "key": "pignut",
+      "id": 10,
+      "common": "Pignut hickory",
+      "latin": "Carya glabra",
+      "kind": "broad",
+      "evergreen": false,
+      "pheno": {
+        "bud": 104,
+        "leaf": 127,
+        "color": 278,
+        "peak": 294,
+        "drop": 312
+      },
+      "optics": {
+        "flex": 1,
+        "flutter": 1.2,
+        "kappa": 1.9,
+        "thin": 0.85,
+        "sheen": 0.05,
+        "zones": [
+          4.5,
+          9
+        ]
+      },
+      "leafForm": "compound pinnate five slender serrated leaflets",
+      "reproductionType": "hickory",
+      "habitat": "habitat.jpg",
+      "tree": "tree.png",
+      "leaf": "leaf.png",
+      "reproductive": "reproductive.png",
+      "nut": "nut.png",
+      "seasons": {
+        "spring": {
+          "leafColor": "leaf/spring.png",
+          "target": [
+            198,
+            204,
+            120
+          ],
+          "retention": 0.74,
+          "roughnessBias": -0.06,
+          "transmissionGain": 1.13,
+          "barkRoughnessBias": -0.035
+        },
+        "summer": {
+          "leafColor": "leaf.png",
+          "target": [
+            66,
+            99,
+            45
+          ],
+          "retention": 1,
+          "roughnessBias": 0,
+          "transmissionGain": 1,
+          "barkRoughnessBias": 0
+        },
+        "fall-early": {
+          "leafColor": "leaf/fall-early.png",
+          "target": [
+            137,
+            122,
+            37
+          ],
+          "retention": 0.98,
+          "roughnessBias": 0.025,
+          "transmissionGain": 0.95,
+          "barkRoughnessBias": 0
+        },
+        "fall-peak": {
+          "leafColor": "leaf/fall-peak.png",
+          "target": [
+            212,
+            162,
+            35
+          ],
+          "retention": 0.87,
+          "roughnessBias": 0.06,
+          "transmissionGain": 0.89,
+          "barkRoughnessBias": 0.01
+        },
+        "fall-late": {
+          "leafColor": "leaf/fall-late.png",
+          "target": [
+            160,
+            111,
+            38
+          ],
+          "retention": 0.38,
+          "roughnessBias": 0.12,
+          "transmissionGain": 0.74,
+          "barkRoughnessBias": 0.02
+        },
+        "winter": {
+          "leafColor": "leaf/winter.png",
+          "target": [
+            154,
+            106,
+            65
+          ],
+          "retention": 0,
+          "roughnessBias": 0.17,
+          "transmissionGain": 0.56,
+          "barkRoughnessBias": 0.03
+        }
+      }
+    },
+    {
+      "key": "shagbark",
+      "id": 11,
+      "common": "Shagbark hickory",
+      "latin": "Carya ovata",
+      "kind": "broad",
+      "evergreen": false,
+      "pheno": {
+        "bud": 100,
+        "leaf": 124,
+        "color": 275,
+        "peak": 292,
+        "drop": 310
+      },
+      "optics": {
+        "flex": 1,
+        "flutter": 1.2,
+        "kappa": 1.8,
+        "thin": 0.85,
+        "sheen": 0.05,
+        "zones": [
+          4,
+          8.5
+        ]
+      },
+      "leafForm": "compound pinnate five broad leaflets top three distinctly larger",
+      "reproductionType": "hickory",
+      "habitat": "habitat.jpg",
+      "tree": "tree.png",
+      "leaf": "leaf.png",
+      "reproductive": "reproductive.png",
+      "nut": "nut.png",
+      "seasons": {
+        "spring": {
+          "leafColor": "leaf/spring.png",
+          "target": [
+            198,
+            204,
+            120
+          ],
+          "retention": 0.74,
+          "roughnessBias": -0.06,
+          "transmissionGain": 1.13,
+          "barkRoughnessBias": -0.035
+        },
+        "summer": {
+          "leafColor": "leaf.png",
+          "target": [
+            67,
+            100,
+            46
+          ],
+          "retention": 1,
+          "roughnessBias": 0,
+          "transmissionGain": 1,
+          "barkRoughnessBias": 0
+        },
+        "fall-early": {
+          "leafColor": "leaf/fall-early.png",
+          "target": [
+            144,
+            128,
+            37
+          ],
+          "retention": 0.98,
+          "roughnessBias": 0.025,
+          "transmissionGain": 0.95,
+          "barkRoughnessBias": 0
+        },
+        "fall-peak": {
+          "leafColor": "leaf/fall-peak.png",
+          "target": [
+            217,
+            170,
+            43
+          ],
+          "retention": 0.87,
+          "roughnessBias": 0.06,
+          "transmissionGain": 0.89,
+          "barkRoughnessBias": 0.01
+        },
+        "fall-late": {
+          "leafColor": "leaf/fall-late.png",
+          "target": [
+            165,
+            115,
+            37
+          ],
+          "retention": 0.38,
+          "roughnessBias": 0.12,
+          "transmissionGain": 0.74,
+          "barkRoughnessBias": 0.02
+        },
+        "winter": {
+          "leafColor": "leaf/winter.png",
+          "target": [
+            154,
+            106,
+            65
+          ],
+          "retention": 0,
+          "roughnessBias": 0.17,
+          "transmissionGain": 0.56,
+          "barkRoughnessBias": 0.03
+        }
+      }
+    },
+    {
+      "key": "black_walnut",
+      "id": 12,
+      "common": "Black walnut",
+      "latin": "Juglans nigra",
+      "kind": "broad",
+      "evergreen": false,
+      "pheno": {
+        "bud": 110,
+        "leaf": 135,
+        "color": 255,
+        "peak": 270,
+        "drop": 286
+      },
+      "optics": {
+        "flex": 1,
+        "flutter": 1.4,
+        "kappa": 1.5,
+        "thin": 0.85,
+        "sheen": 0.05,
+        "zones": [
+          4,
+          9
+        ]
+      },
+      "leafForm": "long pinnate compound 17 narrow serrated leaflets",
+      "reproductionType": "walnut",
+      "habitat": "habitat.jpg",
+      "tree": "tree.png",
+      "leaf": "leaf.png",
+      "reproductive": "reproductive.png",
+      "nut": "nut.png",
+      "seasons": {
+        "spring": {
+          "leafColor": "leaf/spring.png",
+          "target": [
+            196,
+            204,
+            128
+          ],
+          "retention": 0.74,
+          "roughnessBias": -0.06,
+          "transmissionGain": 1.13,
+          "barkRoughnessBias": -0.035
+        },
+        "summer": {
+          "leafColor": "leaf.png",
+          "target": [
+            77,
+            112,
+            52
+          ],
+          "retention": 1,
+          "roughnessBias": 0,
+          "transmissionGain": 1,
+          "barkRoughnessBias": 0
+        },
+        "fall-early": {
+          "leafColor": "leaf/fall-early.png",
+          "target": [
+            132,
+            137,
+            56
+          ],
+          "retention": 0.98,
+          "roughnessBias": 0.025,
+          "transmissionGain": 0.95,
+          "barkRoughnessBias": 0
+        },
+        "fall-peak": {
+          "leafColor": "leaf/fall-peak.png",
+          "target": [
+            201,
+            177,
+            65
+          ],
+          "retention": 0.87,
+          "roughnessBias": 0.06,
+          "transmissionGain": 0.89,
+          "barkRoughnessBias": 0.01
+        },
+        "fall-late": {
+          "leafColor": "leaf/fall-late.png",
+          "target": [
+            151,
+            119,
+            51
+          ],
+          "retention": 0.38,
+          "roughnessBias": 0.12,
+          "transmissionGain": 0.74,
+          "barkRoughnessBias": 0.02
+        },
+        "winter": {
+          "leafColor": "leaf/winter.png",
+          "target": [
+            154,
+            106,
+            65
+          ],
+          "retention": 0,
+          "roughnessBias": 0.17,
+          "transmissionGain": 0.56,
+          "barkRoughnessBias": 0.03
+        }
+      }
+    },
+    {
+      "key": "sycamore",
+      "id": 13,
+      "common": "American sycamore",
+      "latin": "Platanus occidentalis",
+      "kind": "broad",
+      "evergreen": false,
+      "pheno": {
+        "bud": 105,
+        "leaf": 130,
+        "color": 275,
+        "peak": 295,
+        "drop": 316
+      },
+      "optics": {
+        "flex": 1,
+        "flutter": 1.1,
+        "kappa": 2,
+        "thin": 0.85,
+        "sheen": 0.05,
+        "zones": [
+          4.5,
+          9
+        ]
+      },
+      "leafForm": "very broad maple like three angular lobes coarse teeth",
+      "reproductionType": "ball",
+      "habitat": "habitat.jpg",
+      "tree": "tree.png",
+      "leaf": "leaf.png",
+      "reproductive": "reproductive.png",
+      "seasons": {
+        "spring": {
+          "leafColor": "leaf/spring.png",
+          "target": [
+            194,
+            208,
+            128
+          ],
+          "retention": 0.74,
+          "roughnessBias": -0.06,
+          "transmissionGain": 1.13,
+          "barkRoughnessBias": -0.035
+        },
+        "summer": {
+          "leafColor": "leaf.png",
+          "target": [
+            75,
+            110,
+            52
+          ],
+          "retention": 1,
+          "roughnessBias": 0,
+          "transmissionGain": 1,
+          "barkRoughnessBias": 0
+        },
+        "fall-early": {
+          "leafColor": "leaf/fall-early.png",
+          "target": [
+            115,
+            111,
+            59
+          ],
+          "retention": 0.98,
+          "roughnessBias": 0.025,
+          "transmissionGain": 0.95,
+          "barkRoughnessBias": 0
+        },
+        "fall-peak": {
+          "leafColor": "leaf/fall-peak.png",
+          "target": [
+            176,
+            142,
+            68
+          ],
+          "retention": 0.87,
+          "roughnessBias": 0.06,
+          "transmissionGain": 0.89,
+          "barkRoughnessBias": 0.01
+        },
+        "fall-late": {
+          "leafColor": "leaf/fall-late.png",
+          "target": [
+            138,
+            98,
+            54
+          ],
+          "retention": 0.38,
+          "roughnessBias": 0.12,
+          "transmissionGain": 0.74,
+          "barkRoughnessBias": 0.02
+        },
+        "winter": {
+          "leafColor": "leaf/winter.png",
+          "target": [
+            154,
+            106,
+            65
+          ],
+          "retention": 0,
+          "roughnessBias": 0.17,
+          "transmissionGain": 0.56,
+          "barkRoughnessBias": 0.03
+        }
+      }
+    },
+    {
+      "key": "black_locust",
+      "id": 14,
+      "common": "Black locust",
+      "latin": "Robinia pseudoacacia",
+      "kind": "broad",
+      "evergreen": false,
+      "pheno": {
+        "bud": 110,
+        "leaf": 130,
+        "flower": [
+          124,
+          140
+        ],
+        "color": 270,
+        "peak": 285,
+        "drop": 300
+      },
+      "optics": {
+        "flex": 1.1,
+        "flutter": 1.5,
+        "kappa": 1.4,
+        "thin": 0.85,
+        "sheen": 0.05,
+        "zones": [
+          3.5,
+          8.5
+        ]
+      },
+      "leafForm": "compound 13 small smooth rounded oval leaflets",
+      "reproductionType": "pod",
+      "habitat": "habitat.jpg",
+      "tree": "tree.png",
+      "leaf": "leaf.png",
+      "reproductive": "reproductive.png",
+      "seasons": {
+        "spring": {
+          "leafColor": "leaf/spring.png",
+          "target": [
+            200,
+            214,
+            136
+          ],
+          "retention": 0.74,
+          "roughnessBias": -0.06,
+          "transmissionGain": 1.13,
+          "barkRoughnessBias": -0.035
+        },
+        "summer": {
+          "leafColor": "leaf.png",
+          "target": [
+            78,
+            116,
+            56
+          ],
+          "retention": 1,
+          "roughnessBias": 0,
+          "transmissionGain": 1,
+          "barkRoughnessBias": 0
+        },
+        "fall-early": {
+          "leafColor": "leaf/fall-early.png",
+          "target": [
+            132,
+            139,
+            59
+          ],
+          "retention": 0.98,
+          "roughnessBias": 0.025,
+          "transmissionGain": 0.95,
+          "barkRoughnessBias": 0
+        },
+        "fall-peak": {
+          "leafColor": "leaf/fall-peak.png",
+          "target": [
+            201,
+            186,
+            74
+          ],
+          "retention": 0.87,
+          "roughnessBias": 0.06,
+          "transmissionGain": 0.89,
+          "barkRoughnessBias": 0.01
+        },
+        "fall-late": {
+          "leafColor": "leaf/fall-late.png",
+          "target": [
+            151,
+            119,
+            52
+          ],
+          "retention": 0.38,
+          "roughnessBias": 0.12,
+          "transmissionGain": 0.74,
+          "barkRoughnessBias": 0.02
+        },
+        "winter": {
+          "leafColor": "leaf/winter.png",
+          "target": [
+            154,
+            106,
+            65
+          ],
+          "retention": 0,
+          "roughnessBias": 0.17,
+          "transmissionGain": 0.56,
+          "barkRoughnessBias": 0.03
+        }
+      }
+    },
+    {
+      "key": "dogwood",
+      "id": 15,
+      "common": "Flowering dogwood",
+      "latin": "Cornus florida",
+      "kind": "broad",
+      "evergreen": false,
+      "pheno": {
+        "bud": 95,
+        "leaf": 118,
+        "flower": [
+          100,
+          122
+        ],
+        "color": 250,
+        "peak": 280,
+        "drop": 305
+      },
+      "optics": {
+        "flex": 1.3,
+        "flutter": 1,
+        "kappa": 2.2,
+        "thin": 0.85,
+        "sheen": 0.05,
+        "zones": [
+          5,
+          9
+        ]
+      },
+      "leafForm": "oval pointed smooth with veins arching to tip",
+      "reproductionType": "berry",
+      "habitat": "habitat.jpg",
+      "tree": "tree.png",
+      "leaf": "leaf.png",
+      "reproductive": "reproductive.png",
+      "seasons": {
+        "spring": {
+          "leafColor": "leaf/spring.png",
+          "target": [
+            185,
+            204,
+            122
+          ],
+          "retention": 0.74,
+          "roughnessBias": -0.06,
+          "transmissionGain": 1.13,
+          "barkRoughnessBias": -0.035
+        },
+        "summer": {
+          "leafColor": "leaf.png",
+          "target": [
+            72,
+            104,
+            58
+          ],
+          "retention": 1,
+          "roughnessBias": 0,
+          "transmissionGain": 1,
+          "barkRoughnessBias": 0
+        },
+        "fall-early": {
+          "leafColor": "leaf/fall-early.png",
+          "target": [
+            125,
+            67,
+            48
+          ],
+          "retention": 0.98,
+          "roughnessBias": 0.025,
+          "transmissionGain": 0.95,
+          "barkRoughnessBias": 0
+        },
+        "fall-peak": {
+          "leafColor": "leaf/fall-peak.png",
+          "target": [
+            142,
+            27,
+            34
+          ],
+          "retention": 0.87,
+          "roughnessBias": 0.06,
+          "transmissionGain": 0.89,
+          "barkRoughnessBias": 0.01
+        },
+        "fall-late": {
+          "leafColor": "leaf/fall-late.png",
+          "target": [
+            147,
+            63,
+            43
+          ],
+          "retention": 0.38,
+          "roughnessBias": 0.12,
+          "transmissionGain": 0.74,
+          "barkRoughnessBias": 0.02
+        },
+        "winter": {
+          "leafColor": "leaf/winter.png",
+          "target": [
+            154,
+            106,
+            65
+          ],
+          "retention": 0,
+          "roughnessBias": 0.17,
+          "transmissionGain": 0.56,
+          "barkRoughnessBias": 0.03
+        }
+      }
+    },
+    {
+      "key": "redbud",
+      "id": 16,
+      "common": "Eastern redbud",
+      "latin": "Cercis canadensis",
+      "kind": "broad",
+      "evergreen": false,
+      "pheno": {
+        "bud": 103,
+        "leaf": 122,
+        "flower": [
+          86,
+          110
+        ],
+        "color": 270,
+        "peak": 290,
+        "drop": 306
+      },
+      "optics": {
+        "flex": 1.3,
+        "flutter": 1.4,
+        "kappa": 1.9,
+        "thin": 0.85,
+        "sheen": 0.05,
+        "zones": [
+          4.5,
+          9
+        ]
+      },
+      "leafForm": "smooth broad heart shaped long pointed tip",
+      "reproductionType": "pod",
+      "habitat": "habitat.jpg",
+      "tree": "tree.png",
+      "leaf": "leaf.png",
+      "reproductive": "reproductive.png",
+      "seasons": {
+        "spring": {
+          "leafColor": "leaf/spring.png",
+          "target": [
+            168,
+            192,
+            112
+          ],
+          "retention": 0.74,
+          "roughnessBias": -0.06,
+          "transmissionGain": 1.13,
+          "barkRoughnessBias": -0.035
+        },
+        "summer": {
+          "leafColor": "leaf.png",
+          "target": [
+            74,
+            107,
+            50
+          ],
+          "retention": 1,
+          "roughnessBias": 0,
+          "transmissionGain": 1,
+          "barkRoughnessBias": 0
+        },
+        "fall-early": {
+          "leafColor": "leaf/fall-early.png",
+          "target": [
+            147,
+            136,
+            46
+          ],
+          "retention": 0.98,
+          "roughnessBias": 0.025,
+          "transmissionGain": 0.95,
+          "barkRoughnessBias": 0
+        },
+        "fall-peak": {
+          "leafColor": "leaf/fall-peak.png",
+          "target": [
+            212,
+            177,
+            49
+          ],
+          "retention": 0.87,
+          "roughnessBias": 0.06,
+          "transmissionGain": 0.89,
+          "barkRoughnessBias": 0.01
+        },
+        "fall-late": {
+          "leafColor": "leaf/fall-late.png",
+          "target": [
+            165,
+            120,
+            44
+          ],
+          "retention": 0.38,
+          "roughnessBias": 0.12,
+          "transmissionGain": 0.74,
+          "barkRoughnessBias": 0.02
+        },
+        "winter": {
+          "leafColor": "leaf/winter.png",
+          "target": [
+            154,
+            106,
+            65
+          ],
+          "retention": 0,
+          "roughnessBias": 0.17,
+          "transmissionGain": 0.56,
+          "barkRoughnessBias": 0.03
+        }
+      }
+    },
+    {
+      "key": "black_cherry",
+      "id": 17,
+      "common": "Black cherry",
+      "latin": "Prunus serotina",
+      "kind": "broad",
+      "evergreen": false,
+      "pheno": {
+        "bud": 95,
+        "leaf": 120,
+        "flower": [
+          112,
+          128
+        ],
+        "color": 265,
+        "peak": 285,
+        "drop": 300
+      },
+      "optics": {
+        "flex": 1.1,
+        "flutter": 1,
+        "kappa": 2,
+        "thin": 0.85,
+        "sheen": 0.2,
+        "zones": [
+          3,
+          9
+        ]
+      },
+      "leafForm": "shiny narrow oval fine teeth pointed tip",
+      "reproductionType": "berry",
+      "habitat": "habitat.jpg",
+      "tree": "tree.png",
+      "leaf": "leaf.png",
+      "reproductive": "reproductive.png",
+      "seasons": {
+        "spring": {
+          "leafColor": "leaf/spring.png",
+          "target": [
+            180,
+            204,
+            118
+          ],
+          "retention": 0.74,
+          "roughnessBias": -0.06,
+          "transmissionGain": 1.13,
+          "barkRoughnessBias": -0.035
+        },
+        "summer": {
+          "leafColor": "leaf.png",
+          "target": [
+            63,
+            97,
+            45
+          ],
+          "retention": 1,
+          "roughnessBias": 0,
+          "transmissionGain": 1,
+          "barkRoughnessBias": 0
+        },
+        "fall-early": {
+          "leafColor": "leaf/fall-early.png",
+          "target": [
+            140,
+            87,
+            43
+          ],
+          "retention": 0.98,
+          "roughnessBias": 0.025,
+          "transmissionGain": 0.95,
+          "barkRoughnessBias": 0
+        },
+        "fall-peak": {
+          "leafColor": "leaf/fall-peak.png",
+          "target": [
+            208,
+            138,
+            40
+          ],
+          "retention": 0.87,
+          "roughnessBias": 0.06,
+          "transmissionGain": 0.89,
+          "barkRoughnessBias": 0.01
+        },
+        "fall-late": {
+          "leafColor": "leaf/fall-late.png",
+          "target": [
+            163,
+            82,
+            43
+          ],
+          "retention": 0.38,
+          "roughnessBias": 0.12,
+          "transmissionGain": 0.74,
+          "barkRoughnessBias": 0.02
+        },
+        "winter": {
+          "leafColor": "leaf/winter.png",
+          "target": [
+            154,
+            106,
+            65
+          ],
+          "retention": 0,
+          "roughnessBias": 0.17,
+          "transmissionGain": 0.56,
+          "barkRoughnessBias": 0.03
+        }
+      }
+    },
+    {
+      "key": "sassafras",
+      "id": 18,
+      "common": "Sassafras",
+      "latin": "Sassafras albidum",
+      "kind": "broad",
+      "evergreen": false,
+      "pheno": {
+        "bud": 108,
+        "leaf": 126,
+        "flower": [
+          90,
+          105
+        ],
+        "color": 262,
+        "peak": 283,
+        "drop": 300
+      },
+      "optics": {
+        "flex": 1.2,
+        "flutter": 1,
+        "kappa": 1.7,
+        "thin": 0.85,
+        "sheen": 0.05,
+        "zones": [
+          4.5,
+          9
+        ]
+      },
+      "leafForm": "asymmetrical mitten shaped leaf one side thumb",
+      "reproductionType": "berry",
+      "habitat": "habitat.jpg",
+      "tree": "tree.png",
+      "leaf": "leaf.png",
+      "reproductive": "reproductive.png",
+      "seasons": {
+        "spring": {
+          "leafColor": "leaf/spring.png",
+          "target": [
+            192,
+            208,
+            128
+          ],
+          "retention": 0.74,
+          "roughnessBias": -0.06,
+          "transmissionGain": 1.13,
+          "barkRoughnessBias": -0.035
+        },
+        "summer": {
+          "leafColor": "leaf.png",
+          "target": [
+            77,
+            114,
+            54
+          ],
+          "retention": 1,
+          "roughnessBias": 0,
+          "transmissionGain": 1,
+          "barkRoughnessBias": 0
+        },
+        "fall-early": {
+          "leafColor": "leaf/fall-early.png",
+          "target": [
+            161,
+            132,
+            47
+          ],
+          "retention": 0.98,
+          "roughnessBias": 0.025,
+          "transmissionGain": 0.95,
+          "barkRoughnessBias": 0
+        },
+        "fall-peak": {
+          "leafColor": "leaf/fall-peak.png",
+          "target": [
+            224,
+            87,
+            30
+          ],
+          "retention": 0.87,
+          "roughnessBias": 0.06,
+          "transmissionGain": 0.89,
+          "barkRoughnessBias": 0.01
+        },
+        "fall-late": {
+          "leafColor": "leaf/fall-late.png",
+          "target": [
+            176,
+            114,
+            43
+          ],
+          "retention": 0.38,
+          "roughnessBias": 0.12,
+          "transmissionGain": 0.74,
+          "barkRoughnessBias": 0.02
+        },
+        "winter": {
+          "leafColor": "leaf/winter.png",
+          "target": [
+            154,
+            106,
+            65
+          ],
+          "retention": 0,
+          "roughnessBias": 0.17,
+          "transmissionGain": 0.56,
+          "barkRoughnessBias": 0.03
+        }
+      }
+    },
+    {
+      "key": "beech",
+      "id": 19,
+      "common": "American beech",
+      "latin": "Fagus grandifolia",
+      "kind": "broad",
+      "evergreen": false,
+      "pheno": {
+        "bud": 110,
+        "leaf": 130,
+        "color": 285,
+        "peak": 300,
+        "drop": 334
+      },
+      "optics": {
+        "flex": 1,
+        "flutter": 1,
+        "kappa": 3.1,
+        "thin": 0.85,
+        "sheen": 0.15,
+        "zones": [
+          3.5,
+          9
+        ]
+      },
+      "leafForm": "oval sharp straight veins each ending in sharp tooth",
+      "reproductionType": "beechnut",
+      "habitat": "habitat.jpg",
+      "tree": "tree.png",
+      "leaf": "leaf.png",
+      "reproductive": "reproductive.png",
+      "seasons": {
+        "spring": {
+          "leafColor": "leaf/spring.png",
+          "target": [
+            200,
+            212,
+            128
+          ],
+          "retention": 0.74,
+          "roughnessBias": -0.06,
+          "transmissionGain": 1.13,
+          "barkRoughnessBias": -0.035
+        },
+        "summer": {
+          "leafColor": "leaf.png",
+          "target": [
+            74,
+            110,
+            48
+          ],
+          "retention": 1,
+          "roughnessBias": 0,
+          "transmissionGain": 1,
+          "barkRoughnessBias": 0
+        },
+        "fall-early": {
+          "leafColor": "leaf/fall-early.png",
+          "target": [
+            135,
+            118,
+            50
+          ],
+          "retention": 0.98,
+          "roughnessBias": 0.025,
+          "transmissionGain": 0.95,
+          "barkRoughnessBias": 0
+        },
+        "fall-peak": {
+          "leafColor": "leaf/fall-peak.png",
+          "target": [
+            200,
+            144,
+            42
+          ],
+          "retention": 0.87,
+          "roughnessBias": 0.06,
+          "transmissionGain": 0.89,
+          "barkRoughnessBias": 0.01
+        },
+        "fall-late": {
+          "leafColor": "leaf/fall-late.png",
+          "target": [
+            155,
+            104,
+            48
+          ],
+          "retention": 0.38,
+          "roughnessBias": 0.12,
+          "transmissionGain": 0.74,
+          "barkRoughnessBias": 0.02
+        },
+        "winter": {
+          "leafColor": "leaf/winter.png",
+          "target": [
+            154,
+            106,
+            65
+          ],
+          "retention": 0.25,
+          "roughnessBias": 0.17,
+          "transmissionGain": 0.56,
+          "barkRoughnessBias": 0.03
+        }
+      },
+      "nut": "nut.png"
+    },
+    {
+      "key": "white_ash",
+      "id": 20,
+      "common": "White ash",
+      "latin": "Fraxinus americana",
+      "kind": "broad",
+      "evergreen": false,
+      "pheno": {
+        "bud": 105,
+        "leaf": 128,
+        "color": 262,
+        "peak": 280,
+        "drop": 295
+      },
+      "optics": {
+        "flex": 1,
+        "flutter": 1.3,
+        "kappa": 1.7,
+        "thin": 0.85,
+        "sheen": 0.05,
+        "zones": [
+          3.5,
+          9
+        ]
+      },
+      "leafForm": "compound pinnate seven pointed stalked leaflets",
+      "reproductionType": "samara",
+      "habitat": "habitat.jpg",
+      "tree": "tree.png",
+      "leaf": "leaf.png",
+      "reproductive": "reproductive.png",
+      "seasons": {
+        "spring": {
+          "leafColor": "leaf/spring.png",
+          "target": [
+            194,
+            204,
+            128
+          ],
+          "retention": 0.74,
+          "roughnessBias": -0.06,
+          "transmissionGain": 1.13,
+          "barkRoughnessBias": -0.035
+        },
+        "summer": {
+          "leafColor": "leaf.png",
+          "target": [
+            63,
+            98,
+            47
+          ],
+          "retention": 1,
+          "roughnessBias": 0,
+          "transmissionGain": 1,
+          "barkRoughnessBias": 0
+        },
+        "fall-early": {
+          "leafColor": "leaf/fall-early.png",
+          "target": [
+            146,
+            142,
+            45
+          ],
+          "retention": 0.98,
+          "roughnessBias": 0.025,
+          "transmissionGain": 0.95,
+          "barkRoughnessBias": 0
+        },
+        "fall-peak": {
+          "leafColor": "leaf/fall-peak.png",
+          "target": [
+            123,
+            58,
+            92
+          ],
+          "retention": 0.87,
+          "roughnessBias": 0.06,
+          "transmissionGain": 0.89,
+          "barkRoughnessBias": 0.01
+        },
+        "fall-late": {
+          "leafColor": "leaf/fall-late.png",
+          "target": [
+            168,
+            127,
+            44
+          ],
+          "retention": 0.38,
+          "roughnessBias": 0.12,
+          "transmissionGain": 0.74,
+          "barkRoughnessBias": 0.02
+        },
+        "winter": {
+          "leafColor": "leaf/winter.png",
+          "target": [
+            154,
+            106,
+            65
+          ],
+          "retention": 0,
+          "roughnessBias": 0.17,
+          "transmissionGain": 0.56,
+          "barkRoughnessBias": 0.03
+        }
+      }
+    },
+    {
+      "key": "blackgum",
+      "id": 21,
+      "common": "Blackgum",
+      "latin": "Nyssa sylvatica",
+      "kind": "broad",
+      "evergreen": false,
+      "pheno": {
+        "bud": 105,
+        "leaf": 125,
+        "color": 255,
+        "peak": 280,
+        "drop": 300
+      },
+      "optics": {
+        "flex": 1,
+        "flutter": 1,
+        "kappa": 2.3,
+        "thin": 0.85,
+        "sheen": 0.2,
+        "zones": [
+          4.5,
+          9
+        ]
+      },
+      "leafForm": "glossy oval entire margin tapered base",
+      "reproductionType": "berry",
+      "habitat": "habitat.jpg",
+      "tree": "tree.png",
+      "leaf": "leaf.png",
+      "reproductive": "reproductive.png",
+      "seasons": {
+        "spring": {
+          "leafColor": "leaf/spring.png",
+          "target": [
+            184,
+            200,
+            114
+          ],
+          "retention": 0.74,
+          "roughnessBias": -0.06,
+          "transmissionGain": 1.13,
+          "barkRoughnessBias": -0.035
+        },
+        "summer": {
+          "leafColor": "leaf.png",
+          "target": [
+            47,
+            82,
+            38
+          ],
+          "retention": 1,
+          "roughnessBias": 0,
+          "transmissionGain": 1,
+          "barkRoughnessBias": 0
+        },
+        "fall-early": {
+          "leafColor": "leaf/fall-early.png",
+          "target": [
+            104,
+            48,
+            40
+          ],
+          "retention": 0.98,
+          "roughnessBias": 0.025,
+          "transmissionGain": 0.95,
+          "barkRoughnessBias": 0
+        },
+        "fall-peak": {
+          "leafColor": "leaf/fall-peak.png",
+          "target": [
+            176,
+            21,
+            29
+          ],
+          "retention": 0.87,
+          "roughnessBias": 0.06,
+          "transmissionGain": 0.89,
+          "barkRoughnessBias": 0.01
+        },
+        "fall-late": {
+          "leafColor": "leaf/fall-late.png",
+          "target": [
+            138,
+            55,
+            43
+          ],
+          "retention": 0.38,
+          "roughnessBias": 0.12,
+          "transmissionGain": 0.74,
+          "barkRoughnessBias": 0.02
+        },
+        "winter": {
+          "leafColor": "leaf/winter.png",
+          "target": [
+            154,
+            106,
+            65
+          ],
+          "retention": 0,
+          "roughnessBias": 0.17,
+          "transmissionGain": 0.56,
+          "barkRoughnessBias": 0.03
+        }
+      }
+    },
+    {
+      "key": "silver_maple",
+      "id": 22,
+      "common": "Silver maple",
+      "latin": "Acer saccharinum",
+      "kind": "broad",
+      "evergreen": false,
+      "pheno": {
+        "bud": 95,
+        "leaf": 118,
+        "flower": [
+          62,
+          85
+        ],
+        "color": 280,
+        "peak": 298,
+        "drop": 316
+      },
+      "optics": {
+        "flex": 1.2,
+        "flutter": 1.6,
+        "kappa": 1.9,
+        "thin": 0.85,
+        "sheen": 0.05,
+        "zones": [
+          3,
+          9
+        ]
+      },
+      "leafForm": "deeply dissected five sharply toothed narrow lobes",
+      "reproductionType": "samara",
+      "habitat": "habitat.jpg",
+      "tree": "tree.png",
+      "leaf": "leaf.png",
+      "reproductive": "reproductive.png",
+      "seasons": {
+        "spring": {
+          "leafColor": "leaf/spring.png",
+          "target": [
+            192,
+            96,
+            80
+          ],
+          "retention": 0.74,
+          "roughnessBias": -0.06,
+          "transmissionGain": 1.13,
+          "barkRoughnessBias": -0.035
+        },
+        "summer": {
+          "leafColor": "leaf.png",
+          "target": [
+            88,
+            120,
+            74
+          ],
+          "retention": 1,
+          "roughnessBias": 0,
+          "transmissionGain": 1,
+          "barkRoughnessBias": 0
+        },
+        "fall-early": {
+          "leafColor": "leaf/fall-early.png",
+          "target": [
+            156,
+            149,
+            64
+          ],
+          "retention": 0.98,
+          "roughnessBias": 0.025,
+          "transmissionGain": 0.95,
+          "barkRoughnessBias": 0
+        },
+        "fall-peak": {
+          "leafColor": "leaf/fall-peak.png",
+          "target": [
+            217,
+            192,
+            65
+          ],
+          "retention": 0.87,
+          "roughnessBias": 0.06,
+          "transmissionGain": 0.89,
+          "barkRoughnessBias": 0.01
+        },
+        "fall-late": {
+          "leafColor": "leaf/fall-late.png",
+          "target": [
+            168,
+            126,
+            51
+          ],
+          "retention": 0.38,
+          "roughnessBias": 0.12,
+          "transmissionGain": 0.74,
+          "barkRoughnessBias": 0.02
+        },
+        "winter": {
+          "leafColor": "leaf/winter.png",
+          "target": [
+            154,
+            106,
+            65
+          ],
+          "retention": 0,
+          "roughnessBias": 0.17,
+          "transmissionGain": 0.56,
+          "barkRoughnessBias": 0.03
+        }
+      }
+    },
+    {
+      "key": "boxelder",
+      "id": 23,
+      "common": "Boxelder",
+      "latin": "Acer negundo",
+      "kind": "broad",
+      "evergreen": false,
+      "pheno": {
+        "bud": 92,
+        "leaf": 115,
+        "color": 275,
+        "peak": 290,
+        "drop": 305
+      },
+      "optics": {
+        "flex": 1.3,
+        "flutter": 1.4,
+        "kappa": 1.7,
+        "thin": 0.85,
+        "sheen": 0.05,
+        "zones": [
+          2.5,
+          9
+        ]
+      },
+      "leafForm": "compound three leaflets toothed often lobed",
+      "reproductionType": "samara",
+      "habitat": "habitat.jpg",
+      "tree": "tree.png",
+      "leaf": "leaf.png",
+      "reproductive": "reproductive.png",
+      "seasons": {
+        "spring": {
+          "leafColor": "leaf/spring.png",
+          "target": [
+            200,
+            214,
+            136
+          ],
+          "retention": 0.74,
+          "roughnessBias": -0.06,
+          "transmissionGain": 1.13,
+          "barkRoughnessBias": -0.035
+        },
+        "summer": {
+          "leafColor": "leaf.png",
+          "target": [
+            90,
+            124,
+            58
+          ],
+          "retention": 1,
+          "roughnessBias": 0,
+          "transmissionGain": 1,
+          "barkRoughnessBias": 0
+        },
+        "fall-early": {
+          "leafColor": "leaf/fall-early.png",
+          "target": [
+            146,
+            149,
+            65
+          ],
+          "retention": 0.98,
+          "roughnessBias": 0.025,
+          "transmissionGain": 0.95,
+          "barkRoughnessBias": 0
+        },
+        "fall-peak": {
+          "leafColor": "leaf/fall-peak.png",
+          "target": [
+            212,
+            192,
+            80
+          ],
+          "retention": 0.87,
+          "roughnessBias": 0.06,
+          "transmissionGain": 0.89,
+          "barkRoughnessBias": 0.01
+        },
+        "fall-late": {
+          "leafColor": "leaf/fall-late.png",
+          "target": [
+            159,
+            125,
+            56
+          ],
+          "retention": 0.38,
+          "roughnessBias": 0.12,
+          "transmissionGain": 0.74,
+          "barkRoughnessBias": 0.02
+        },
+        "winter": {
+          "leafColor": "leaf/winter.png",
+          "target": [
+            154,
+            106,
+            65
+          ],
+          "retention": 0,
+          "roughnessBias": 0.17,
+          "transmissionGain": 0.56,
+          "barkRoughnessBias": 0.03
+        }
+      }
+    },
+    {
+      "key": "sweet_birch",
+      "id": 24,
+      "common": "Sweet birch",
+      "latin": "Betula lenta",
+      "kind": "broad",
+      "evergreen": false,
+      "pheno": {
+        "bud": 100,
+        "leaf": 120,
+        "color": 270,
+        "peak": 288,
+        "drop": 305
+      },
+      "optics": {
+        "flex": 1.4,
+        "flutter": 1.6,
+        "kappa": 1.9,
+        "thin": 0.85,
+        "sheen": 0.05,
+        "zones": [
+          3.5,
+          8
+        ]
+      },
+      "leafForm": "oval doubly toothed straight side veins",
+      "reproductionType": "strobile",
+      "habitat": "habitat.jpg",
+      "tree": "tree.png",
+      "leaf": "leaf.png",
+      "reproductive": "reproductive.png",
+      "seasons": {
+        "spring": {
+          "leafColor": "leaf/spring.png",
+          "target": [
+            192,
+            212,
+            126
+          ],
+          "retention": 0.74,
+          "roughnessBias": -0.06,
+          "transmissionGain": 1.13,
+          "barkRoughnessBias": -0.035
+        },
+        "summer": {
+          "leafColor": "leaf.png",
+          "target": [
+            70,
+            108,
+            48
+          ],
+          "retention": 1,
+          "roughnessBias": 0,
+          "transmissionGain": 1,
+          "barkRoughnessBias": 0
+        },
+        "fall-early": {
+          "leafColor": "leaf/fall-early.png",
+          "target": [
+            158,
+            144,
+            44
+          ],
+          "retention": 0.98,
+          "roughnessBias": 0.025,
+          "transmissionGain": 0.95,
+          "barkRoughnessBias": 0
+        },
+        "fall-peak": {
+          "leafColor": "leaf/fall-peak.png",
+          "target": [
+            232,
+            192,
+            48
+          ],
+          "retention": 0.87,
+          "roughnessBias": 0.06,
+          "transmissionGain": 0.89,
+          "barkRoughnessBias": 0.01
+        },
+        "fall-late": {
+          "leafColor": "leaf/fall-late.png",
+          "target": [
+            175,
+            126,
+            43
+          ],
+          "retention": 0.38,
+          "roughnessBias": 0.12,
+          "transmissionGain": 0.74,
+          "barkRoughnessBias": 0.02
+        },
+        "winter": {
+          "leafColor": "leaf/winter.png",
+          "target": [
+            154,
+            106,
+            65
+          ],
+          "retention": 0,
+          "roughnessBias": 0.17,
+          "transmissionGain": 0.56,
+          "barkRoughnessBias": 0.03
+        }
+      }
+    },
+    {
+      "key": "white_pine",
+      "id": 30,
+      "common": "Eastern white pine",
+      "latin": "Pinus strobus",
+      "kind": "conifer",
+      "evergreen": true,
+      "pheno": {
+        "bud": 130,
+        "leaf": 160
+      },
+      "optics": {
+        "flex": 1.2,
+        "flutter": 0.5,
+        "kappa": 1.7,
+        "thin": 0.3,
+        "sheen": 0.08,
+        "zones": [
+          3,
+          8
+        ]
+      },
+      "leafForm": "bundle of five soft long fine blue green needles joined at base fan outward",
+      "reproductionType": "cone",
+      "habitat": "habitat.jpg",
+      "tree": "tree.png",
+      "leaf": "leaf.png",
+      "reproductive": "reproductive.png",
+      "seasons": {
+        "spring": {
+          "leafColor": "leaf/spring.png",
+          "target": [
+            127,
+            160,
+            96
+          ],
+          "retention": 1,
+          "roughnessBias": -0.06,
+          "transmissionGain": 1.15,
+          "barkRoughnessBias": -0.035
+        },
+        "summer": {
+          "leafColor": "leaf.png",
+          "target": [
+            58,
+            90,
+            60
+          ],
+          "retention": 1,
+          "roughnessBias": 0,
+          "transmissionGain": 1,
+          "barkRoughnessBias": 0
+        },
+        "fall-early": {
+          "leafColor": "leaf/fall-early.png",
+          "target": [
+            62,
+            92,
+            59
+          ],
+          "retention": 1,
+          "roughnessBias": 0.01,
+          "transmissionGain": 0.99,
+          "barkRoughnessBias": 0
+        },
+        "fall-peak": {
+          "leafColor": "leaf/fall-peak.png",
+          "target": [
+            58,
+            90,
+            60
+          ],
+          "retention": 1,
+          "roughnessBias": 0.02,
+          "transmissionGain": 0.96,
+          "barkRoughnessBias": 0.01
+        },
+        "fall-late": {
+          "leafColor": "leaf/fall-late.png",
+          "target": [
+            62,
+            92,
+            59
+          ],
+          "retention": 1,
+          "roughnessBias": 0.03,
+          "transmissionGain": 0.93,
+          "barkRoughnessBias": 0.02
+        },
+        "winter": {
+          "leafColor": "leaf/winter.png",
+          "target": [
+            58,
+            90,
+            60
+          ],
+          "retention": 1,
+          "roughnessBias": 0.05,
+          "transmissionGain": 0.89,
+          "barkRoughnessBias": 0.03
+        }
+      }
+    },
+    {
+      "key": "virginia_pine",
+      "id": 31,
+      "common": "Virginia pine",
+      "latin": "Pinus virginiana",
+      "kind": "conifer",
+      "evergreen": true,
+      "pheno": {
+        "bud": 125,
+        "leaf": 155
+      },
+      "optics": {
+        "flex": 1.2,
+        "flutter": 0.3,
+        "kappa": 1.8,
+        "thin": 0.3,
+        "sheen": 0.08,
+        "zones": [
+          4.5,
+          8
+        ]
+      },
+      "leafForm": "pair of two short twisted needles joined at sheath",
+      "reproductionType": "cone",
+      "habitat": "habitat.jpg",
+      "tree": "tree.png",
+      "leaf": "leaf.png",
+      "reproductive": "reproductive.png",
+      "seasons": {
+        "spring": {
+          "leafColor": "leaf/spring.png",
+          "target": [
+            138,
+            160,
+            80
+          ],
+          "retention": 1,
+          "roughnessBias": -0.06,
+          "transmissionGain": 1.15,
+          "barkRoughnessBias": -0.035
+        },
+        "summer": {
+          "leafColor": "leaf.png",
+          "target": [
+            75,
+            92,
+            44
+          ],
+          "retention": 1,
+          "roughnessBias": 0,
+          "transmissionGain": 1,
+          "barkRoughnessBias": 0
+        },
+        "fall-early": {
+          "leafColor": "leaf/fall-early.png",
+          "target": [
+            81,
+            94,
+            46
+          ],
+          "retention": 1,
+          "roughnessBias": 0.01,
+          "transmissionGain": 0.99,
+          "barkRoughnessBias": 0
+        },
+        "fall-peak": {
+          "leafColor": "leaf/fall-peak.png",
+          "target": [
+            75,
+            92,
+            44
+          ],
+          "retention": 1,
+          "roughnessBias": 0.02,
+          "transmissionGain": 0.96,
+          "barkRoughnessBias": 0.01
+        },
+        "fall-late": {
+          "leafColor": "leaf/fall-late.png",
+          "target": [
+            81,
+            93,
+            45
+          ],
+          "retention": 1,
+          "roughnessBias": 0.03,
+          "transmissionGain": 0.93,
+          "barkRoughnessBias": 0.02
+        },
+        "winter": {
+          "leafColor": "leaf/winter.png",
+          "target": [
+            93,
+            100,
+            48
+          ],
+          "retention": 1,
+          "roughnessBias": 0.05,
+          "transmissionGain": 0.89,
+          "barkRoughnessBias": 0.03
+        }
+      }
+    },
+    {
+      "key": "pitch_pine",
+      "id": 32,
+      "common": "Pitch pine",
+      "latin": "Pinus rigida",
+      "kind": "conifer",
+      "evergreen": true,
+      "pheno": {
+        "bud": 125,
+        "leaf": 155
+      },
+      "optics": {
+        "flex": 1.1,
+        "flutter": 0.3,
+        "kappa": 1.8,
+        "thin": 0.3,
+        "sheen": 0.08,
+        "zones": [
+          4.5,
+          7.5
+        ]
+      },
+      "leafForm": "three stiff slightly twisted needles in one bundle",
+      "reproductionType": "cone",
+      "habitat": "habitat.jpg",
+      "tree": "tree.png",
+      "leaf": "leaf.png",
+      "reproductive": "reproductive.png",
+      "seasons": {
+        "spring": {
+          "leafColor": "leaf/spring.png",
+          "target": [
+            138,
+            160,
+            88
+          ],
+          "retention": 1,
+          "roughnessBias": -0.06,
+          "transmissionGain": 1.15,
+          "barkRoughnessBias": -0.035
+        },
+        "summer": {
+          "leafColor": "leaf.png",
+          "target": [
+            62,
+            86,
+            48
+          ],
+          "retention": 1,
+          "roughnessBias": 0,
+          "transmissionGain": 1,
+          "barkRoughnessBias": 0
+        },
+        "fall-early": {
+          "leafColor": "leaf/fall-early.png",
+          "target": [
+            65,
+            87,
+            47
+          ],
+          "retention": 1,
+          "roughnessBias": 0.01,
+          "transmissionGain": 0.99,
+          "barkRoughnessBias": 0
+        },
+        "fall-peak": {
+          "leafColor": "leaf/fall-peak.png",
+          "target": [
+            62,
+            86,
+            48
+          ],
+          "retention": 1,
+          "roughnessBias": 0.02,
+          "transmissionGain": 0.96,
+          "barkRoughnessBias": 0.01
+        },
+        "fall-late": {
+          "leafColor": "leaf/fall-late.png",
+          "target": [
+            65,
+            87,
+            47
+          ],
+          "retention": 1,
+          "roughnessBias": 0.03,
+          "transmissionGain": 0.93,
+          "barkRoughnessBias": 0.02
+        },
+        "winter": {
+          "leafColor": "leaf/winter.png",
+          "target": [
+            74,
+            90,
+            46
+          ],
+          "retention": 1,
+          "roughnessBias": 0.05,
+          "transmissionGain": 0.89,
+          "barkRoughnessBias": 0.03
+        }
+      }
+    },
+    {
+      "key": "hemlock",
+      "id": 33,
+      "common": "Eastern hemlock",
+      "latin": "Tsuga canadensis",
+      "kind": "conifer",
+      "evergreen": true,
+      "pheno": {
+        "bud": 130,
+        "leaf": 160
+      },
+      "optics": {
+        "flex": 1.1,
+        "flutter": 0.3,
+        "kappa": 3.2,
+        "thin": 0.3,
+        "sheen": 0.08,
+        "zones": [
+          3.5,
+          7.5
+        ]
+      },
+      "leafForm": "single green flat spray with short two ranked needles",
+      "reproductionType": "cone",
+      "habitat": "habitat.jpg",
+      "tree": "tree.png",
+      "leaf": "leaf.png",
+      "reproductive": "reproductive.png",
+      "seasons": {
+        "spring": {
+          "leafColor": "leaf/spring.png",
+          "target": [
+            140,
+            176,
+            112
+          ],
+          "retention": 1,
+          "roughnessBias": -0.06,
+          "transmissionGain": 1.15,
+          "barkRoughnessBias": -0.035
+        },
+        "summer": {
+          "leafColor": "leaf.png",
+          "target": [
+            44,
+            74,
+            48
+          ],
+          "retention": 1,
+          "roughnessBias": 0,
+          "transmissionGain": 1,
+          "barkRoughnessBias": 0
+        },
+        "fall-early": {
+          "leafColor": "leaf/fall-early.png",
+          "target": [
+            46,
+            73,
+            47
+          ],
+          "retention": 1,
+          "roughnessBias": 0.01,
+          "transmissionGain": 0.99,
+          "barkRoughnessBias": 0
+        },
+        "fall-peak": {
+          "leafColor": "leaf/fall-peak.png",
+          "target": [
+            44,
+            74,
+            48
+          ],
+          "retention": 1,
+          "roughnessBias": 0.02,
+          "transmissionGain": 0.96,
+          "barkRoughnessBias": 0.01
+        },
+        "fall-late": {
+          "leafColor": "leaf/fall-late.png",
+          "target": [
+            45,
+            73,
+            47
+          ],
+          "retention": 1,
+          "roughnessBias": 0.03,
+          "transmissionGain": 0.93,
+          "barkRoughnessBias": 0.02
+        },
+        "winter": {
+          "leafColor": "leaf/winter.png",
+          "target": [
+            44,
+            74,
+            48
+          ],
+          "retention": 1,
+          "roughnessBias": 0.05,
+          "transmissionGain": 0.89,
+          "barkRoughnessBias": 0.03
+        }
+      }
+    },
+    {
+      "key": "red_cedar",
+      "id": 34,
+      "common": "Eastern red cedar",
+      "latin": "Juniperus virginiana",
+      "kind": "conifer",
+      "evergreen": true,
+      "pheno": {
+        "bud": 120,
+        "leaf": 150
+      },
+      "optics": {
+        "flex": 0.9,
+        "flutter": 0.3,
+        "kappa": 3.4,
+        "thin": 0.3,
+        "sheen": 0.08,
+        "zones": [
+          2.5,
+          9.5
+        ]
+      },
+      "leafForm": "one dense scale leaf spray",
+      "reproductionType": "berry",
+      "habitat": "habitat.jpg",
+      "tree": "tree.png",
+      "leaf": "leaf.png",
+      "reproductive": "reproductive.png",
+      "seasons": {
+        "spring": {
+          "leafColor": "leaf/spring.png",
+          "target": [
+            95,
+            122,
+            60
+          ],
+          "retention": 1,
+          "roughnessBias": -0.06,
+          "transmissionGain": 1.15,
+          "barkRoughnessBias": -0.035
+        },
+        "summer": {
+          "leafColor": "leaf.png",
+          "target": [
+            58,
+            76,
+            42
+          ],
+          "retention": 1,
+          "roughnessBias": 0,
+          "transmissionGain": 1,
+          "barkRoughnessBias": 0
+        },
+        "fall-early": {
+          "leafColor": "leaf/fall-early.png",
+          "target": [
+            70,
+            76,
+            43
+          ],
+          "retention": 1,
+          "roughnessBias": 0.01,
+          "transmissionGain": 0.99,
+          "barkRoughnessBias": 0
+        },
+        "fall-peak": {
+          "leafColor": "leaf/fall-peak.png",
+          "target": [
+            58,
+            76,
+            42
+          ],
+          "retention": 1,
+          "roughnessBias": 0.02,
+          "transmissionGain": 0.96,
+          "barkRoughnessBias": 0.01
+        },
+        "fall-late": {
+          "leafColor": "leaf/fall-late.png",
+          "target": [
+            69,
+            76,
+            43
+          ],
+          "retention": 1,
+          "roughnessBias": 0.03,
+          "transmissionGain": 0.93,
+          "barkRoughnessBias": 0.02
+        },
+        "winter": {
+          "leafColor": "leaf/winter.png",
+          "target": [
+            90,
+            76,
+            44
+          ],
+          "retention": 1,
+          "roughnessBias": 0.05,
+          "transmissionGain": 0.89,
+          "barkRoughnessBias": 0.03
+        }
+      }
+    },
+    {
+      "key": "callery_pear",
+      "id": 40,
+      "common": "Callery (Bradford) pear",
+      "latin": "Pyrus calleryana",
+      "kind": "broad",
+      "evergreen": false,
+      "pheno": {
+        "bud": 88,
+        "leaf": 108,
+        "flower": [
+          80,
+          98
+        ],
+        "color": 290,
+        "peak": 310,
+        "drop": 330
+      },
+      "optics": {
+        "flex": 1,
+        "flutter": 1,
+        "kappa": 2.8,
+        "thin": 0.85,
+        "sheen": 0.3,
+        "zones": [
+          5,
+          9
+        ]
+      },
+      "leafForm": "shiny round oval finely scalloped long stalk",
+      "reproductionType": "pome",
+      "habitat": "habitat.jpg",
+      "tree": "tree.png",
+      "leaf": "leaf.png",
+      "reproductive": "reproductive.png",
+      "seasons": {
+        "spring": {
+          "leafColor": "leaf/spring.png",
+          "target": [
+            182,
+            208,
+            122
+          ],
+          "retention": 0.74,
+          "roughnessBias": -0.06,
+          "transmissionGain": 1.13,
+          "barkRoughnessBias": -0.035
+        },
+        "summer": {
+          "leafColor": "leaf.png",
+          "target": [
+            56,
+            96,
+            46
+          ],
+          "retention": 1,
+          "roughnessBias": 0,
+          "transmissionGain": 1,
+          "barkRoughnessBias": 0
+        },
+        "fall-early": {
+          "leafColor": "leaf/fall-early.png",
+          "target": [
+            138,
+            96,
+            44
+          ],
+          "retention": 0.98,
+          "roughnessBias": 0.025,
+          "transmissionGain": 0.95,
+          "barkRoughnessBias": 0
+        },
+        "fall-peak": {
+          "leafColor": "leaf/fall-peak.png",
+          "target": [
+            154,
+            42,
+            48
+          ],
+          "retention": 0.87,
+          "roughnessBias": 0.06,
+          "transmissionGain": 0.89,
+          "barkRoughnessBias": 0.01
+        },
+        "fall-late": {
+          "leafColor": "leaf/fall-late.png",
+          "target": [
+            163,
+            90,
+            43
+          ],
+          "retention": 0.38,
+          "roughnessBias": 0.12,
+          "transmissionGain": 0.74,
+          "barkRoughnessBias": 0.02
+        },
+        "winter": {
+          "leafColor": "leaf/winter.png",
+          "target": [
+            154,
+            106,
+            65
+          ],
+          "retention": 0,
+          "roughnessBias": 0.17,
+          "transmissionGain": 0.56,
+          "barkRoughnessBias": 0.03
+        }
+      }
+    },
+    {
+      "key": "crape_myrtle",
+      "id": 41,
+      "common": "Crape myrtle",
+      "latin": "Lagerstroemia indica",
+      "kind": "broad",
+      "evergreen": false,
+      "pheno": {
+        "bud": 110,
+        "leaf": 135,
+        "flower": [
+          180,
+          250
+        ],
+        "color": 285,
+        "peak": 300,
+        "drop": 315
+      },
+      "optics": {
+        "flex": 1.4,
+        "flutter": 1,
+        "kappa": 1.8,
+        "thin": 0.85,
+        "sheen": 0.15,
+        "zones": [
+          7,
+          10
+        ]
+      },
+      "leafForm": "small oval entire smooth short stalk",
+      "reproductionType": "capsule",
+      "habitat": "habitat.jpg",
+      "tree": "tree.png",
+      "leaf": "leaf.png",
+      "reproductive": "reproductive.png",
+      "seasons": {
+        "spring": {
+          "leafColor": "leaf/spring.png",
+          "target": [
+            160,
+            120,
+            80
+          ],
+          "retention": 0.74,
+          "roughnessBias": -0.06,
+          "transmissionGain": 1.13,
+          "barkRoughnessBias": -0.035
+        },
+        "summer": {
+          "leafColor": "leaf.png",
+          "target": [
+            62,
+            106,
+            52
+          ],
+          "retention": 1,
+          "roughnessBias": 0,
+          "transmissionGain": 1,
+          "barkRoughnessBias": 0
+        },
+        "fall-early": {
+          "leafColor": "leaf/fall-early.png",
+          "target": [
+            145,
+            81,
+            50
+          ],
+          "retention": 0.98,
+          "roughnessBias": 0.025,
+          "transmissionGain": 0.95,
+          "barkRoughnessBias": 0
+        },
+        "fall-peak": {
+          "leafColor": "leaf/fall-peak.png",
+          "target": [
+            208,
+            96,
+            42
+          ],
+          "retention": 0.87,
+          "roughnessBias": 0.06,
+          "transmissionGain": 0.89,
+          "barkRoughnessBias": 0.01
+        },
+        "fall-late": {
+          "leafColor": "leaf/fall-late.png",
+          "target": [
+            167,
+            74,
+            46
+          ],
+          "retention": 0.38,
+          "roughnessBias": 0.12,
+          "transmissionGain": 0.74,
+          "barkRoughnessBias": 0.02
+        },
+        "winter": {
+          "leafColor": "leaf/winter.png",
+          "target": [
+            154,
+            106,
+            65
+          ],
+          "retention": 0,
+          "roughnessBias": 0.17,
+          "transmissionGain": 0.56,
+          "barkRoughnessBias": 0.03
+        }
+      }
+    },
+    {
+      "key": "norway_spruce",
+      "id": 42,
+      "common": "Norway spruce",
+      "latin": "Picea abies",
+      "kind": "conifer",
+      "evergreen": true,
+      "pheno": {
+        "bud": 130,
+        "leaf": 160
+      },
+      "optics": {
+        "flex": 1,
+        "flutter": 0.3,
+        "kappa": 3.3,
+        "thin": 0.3,
+        "sheen": 0.08,
+        "zones": [
+          2.5,
+          7.5
+        ]
+      },
+      "leafForm": "one spruce shoot radial dark short pointed needles",
+      "reproductionType": "cone",
+      "habitat": "habitat.jpg",
+      "tree": "tree.png",
+      "leaf": "leaf.png",
+      "reproductive": "reproductive.png",
+      "seasons": {
+        "spring": {
+          "leafColor": "leaf/spring.png",
+          "target": [
+            134,
+            172,
+            100
+          ],
+          "retention": 1,
+          "roughnessBias": -0.06,
+          "transmissionGain": 1.15,
+          "barkRoughnessBias": -0.035
+        },
+        "summer": {
+          "leafColor": "leaf.png",
+          "target": [
+            36,
+            64,
+            44
+          ],
+          "retention": 1,
+          "roughnessBias": 0,
+          "transmissionGain": 1,
+          "barkRoughnessBias": 0
+        },
+        "fall-early": {
+          "leafColor": "leaf/fall-early.png",
+          "target": [
+            37,
+            64,
+            44
+          ],
+          "retention": 1,
+          "roughnessBias": 0.01,
+          "transmissionGain": 0.99,
+          "barkRoughnessBias": 0
+        },
+        "fall-peak": {
+          "leafColor": "leaf/fall-peak.png",
+          "target": [
+            36,
+            64,
+            44
+          ],
+          "retention": 1,
+          "roughnessBias": 0.02,
+          "transmissionGain": 0.96,
+          "barkRoughnessBias": 0.01
+        },
+        "fall-late": {
+          "leafColor": "leaf/fall-late.png",
+          "target": [
+            37,
+            64,
+            44
+          ],
+          "retention": 1,
+          "roughnessBias": 0.03,
+          "transmissionGain": 0.93,
+          "barkRoughnessBias": 0.02
+        },
+        "winter": {
+          "leafColor": "leaf/winter.png",
+          "target": [
+            36,
+            64,
+            44
+          ],
+          "retention": 1,
+          "roughnessBias": 0.05,
+          "transmissionGain": 0.89,
+          "barkRoughnessBias": 0.03
+        }
+      }
+    },
+    {
+      "key": "leyland",
+      "id": 43,
+      "common": "Leyland cypress",
+      "latin": "Cupressus x leylandii",
+      "kind": "conifer",
+      "evergreen": true,
+      "pheno": {
+        "bud": 120,
+        "leaf": 150
+      },
+      "optics": {
+        "flex": 0.9,
+        "flutter": 0.3,
+        "kappa": 3.5,
+        "thin": 0.3,
+        "sheen": 0.08,
+        "zones": [
+          6,
+          10
+        ]
+      },
+      "leafForm": "one flat feathery emerald scale spray",
+      "reproductionType": "cone",
+      "habitat": "habitat.jpg",
+      "tree": "tree.png",
+      "leaf": "leaf.png",
+      "reproductive": "reproductive.png",
+      "seasons": {
+        "spring": {
+          "leafColor": "leaf/spring.png",
+          "target": [
+            106,
+            138,
+            74
+          ],
+          "retention": 1,
+          "roughnessBias": -0.06,
+          "transmissionGain": 1.15,
+          "barkRoughnessBias": -0.035
+        },
+        "summer": {
+          "leafColor": "leaf.png",
+          "target": [
+            58,
+            82,
+            53
+          ],
+          "retention": 1,
+          "roughnessBias": 0,
+          "transmissionGain": 1,
+          "barkRoughnessBias": 0
+        },
+        "fall-early": {
+          "leafColor": "leaf/fall-early.png",
+          "target": [
+            59,
+            82,
+            53
+          ],
+          "retention": 1,
+          "roughnessBias": 0.01,
+          "transmissionGain": 0.99,
+          "barkRoughnessBias": 0
+        },
+        "fall-peak": {
+          "leafColor": "leaf/fall-peak.png",
+          "target": [
+            58,
+            82,
+            53
+          ],
+          "retention": 1,
+          "roughnessBias": 0.02,
+          "transmissionGain": 0.96,
+          "barkRoughnessBias": 0.01
+        },
+        "fall-late": {
+          "leafColor": "leaf/fall-late.png",
+          "target": [
+            59,
+            82,
+            53
+          ],
+          "retention": 1,
+          "roughnessBias": 0.03,
+          "transmissionGain": 0.93,
+          "barkRoughnessBias": 0.02
+        },
+        "winter": {
+          "leafColor": "leaf/winter.png",
+          "target": [
+            58,
+            82,
+            53
+          ],
+          "retention": 1,
+          "roughnessBias": 0.05,
+          "transmissionGain": 0.89,
+          "barkRoughnessBias": 0.03
+        }
+      }
+    },
+    {
+      "key": "sabal_palm",
+      "id": 50,
+      "common": "Cabbage palmetto (sabal palm)",
+      "latin": "Sabal palmetto",
+      "kind": "palm",
+      "evergreen": true,
+      "pheno": {
+        "bud": 110,
+        "leaf": 150,
+        "flower": [
+          196,
+          232
+        ]
+      },
+      "optics": {
+        "flex": 2.8,
+        "flutter": 1.2,
+        "kappa": 1.1,
+        "thin": 0.5,
+        "sheen": 0.25,
+        "zones": [
+          8,
+          11.5
+        ]
+      },
+      "leafForm": "large costapalmate pleated green fan frond",
+      "reproductionType": "drupe",
+      "habitat": "habitat.jpg",
+      "tree": "tree.png",
+      "leaf": "leaf.png",
+      "reproductive": "reproductive.png",
+      "seasons": {
+        "spring": {
+          "leafColor": "leaf/spring.png",
+          "target": [
+            93,
+            122,
+            68
+          ],
+          "retention": 1,
+          "roughnessBias": -0.06,
+          "transmissionGain": 1.15,
+          "barkRoughnessBias": -0.035
+        },
+        "summer": {
+          "leafColor": "leaf.png",
+          "target": [
+            79,
+            108,
+            60
+          ],
+          "retention": 1,
+          "roughnessBias": 0,
+          "transmissionGain": 1,
+          "barkRoughnessBias": 0
+        },
+        "fall-early": {
+          "leafColor": "leaf/fall-early.png",
+          "target": [
+            83,
+            108,
+            60
+          ],
+          "retention": 1,
+          "roughnessBias": 0.01,
+          "transmissionGain": 0.99,
+          "barkRoughnessBias": 0
+        },
+        "fall-peak": {
+          "leafColor": "leaf/fall-peak.png",
+          "target": [
+            79,
+            108,
+            60
+          ],
+          "retention": 1,
+          "roughnessBias": 0.02,
+          "transmissionGain": 0.96,
+          "barkRoughnessBias": 0.01
+        },
+        "fall-late": {
+          "leafColor": "leaf/fall-late.png",
+          "target": [
+            83,
+            108,
+            60
+          ],
+          "retention": 1,
+          "roughnessBias": 0.03,
+          "transmissionGain": 0.93,
+          "barkRoughnessBias": 0.02
+        },
+        "winter": {
+          "leafColor": "leaf/winter.png",
+          "target": [
+            85,
+            104,
+            60
+          ],
+          "retention": 1,
+          "roughnessBias": 0.05,
+          "transmissionGain": 0.89,
+          "barkRoughnessBias": 0.03
+        }
+      }
+    },
+    {
+      "key": "saw_palmetto",
+      "id": 51,
+      "common": "Saw palmetto",
+      "latin": "Serenoa repens",
+      "kind": "palm",
+      "evergreen": true,
+      "pheno": {
+        "bud": 105,
+        "leaf": 145,
+        "flower": [
+          125,
+          160
+        ]
+      },
+      "optics": {
+        "flex": 1.6,
+        "flutter": 1.4,
+        "kappa": 1.6,
+        "thin": 0.5,
+        "sheen": 0.25,
+        "zones": [
+          8,
+          11.5
+        ]
+      },
+      "leafForm": "one deeply split saw palmetto fan frond",
+      "reproductionType": "drupe",
+      "habitat": "habitat.jpg",
+      "tree": "tree.png",
+      "leaf": "leaf.png",
+      "reproductive": "reproductive.png",
+      "seasons": {
+        "spring": {
+          "leafColor": "leaf/spring.png",
+          "target": [
+            108,
+            138,
+            82
+          ],
+          "retention": 1,
+          "roughnessBias": -0.06,
+          "transmissionGain": 1.15,
+          "barkRoughnessBias": -0.035
+        },
+        "summer": {
+          "leafColor": "leaf.png",
+          "target": [
+            94,
+            126,
+            74
+          ],
+          "retention": 1,
+          "roughnessBias": 0,
+          "transmissionGain": 1,
+          "barkRoughnessBias": 0
+        },
+        "fall-early": {
+          "leafColor": "leaf/fall-early.png",
+          "target": [
+            97,
+            127,
+            74
+          ],
+          "retention": 1,
+          "roughnessBias": 0.01,
+          "transmissionGain": 0.99,
+          "barkRoughnessBias": 0
+        },
+        "fall-peak": {
+          "leafColor": "leaf/fall-peak.png",
+          "target": [
+            94,
+            126,
+            74
+          ],
+          "retention": 1,
+          "roughnessBias": 0.02,
+          "transmissionGain": 0.96,
+          "barkRoughnessBias": 0.01
+        },
+        "fall-late": {
+          "leafColor": "leaf/fall-late.png",
+          "target": [
+            97,
+            127,
+            74
+          ],
+          "retention": 1,
+          "roughnessBias": 0.03,
+          "transmissionGain": 0.93,
+          "barkRoughnessBias": 0.02
+        },
+        "winter": {
+          "leafColor": "leaf/winter.png",
+          "target": [
+            98,
+            120,
+            74
+          ],
+          "retention": 1,
+          "roughnessBias": 0.05,
+          "transmissionGain": 0.89,
+          "barkRoughnessBias": 0.03
+        }
+      }
+    },
+    {
+      "key": "live_oak",
+      "id": 52,
+      "common": "Southern live oak",
+      "latin": "Quercus virginiana",
+      "kind": "broad",
+      "evergreen": true,
+      "pheno": {
+        "bud": 80,
+        "leaf": 110,
+        "flower": [
+          78,
+          105
+        ]
+      },
+      "optics": {
+        "flex": 0.6,
+        "flutter": 0.6,
+        "kappa": 2.7,
+        "thin": 0.45,
+        "sheen": 0.3,
+        "zones": [
+          7.5,
+          10.5
+        ]
+      },
+      "leafForm": "small leathery dark oblong oval rolled margin",
+      "reproductionType": "acorn",
+      "habitat": "habitat.jpg",
+      "tree": "tree.png",
+      "leaf": "leaf.png",
+      "reproductive": "reproductive.png",
+      "nut": "reproductive.png",
+      "seasons": {
+        "spring": {
+          "leafColor": "leaf/spring.png",
+          "target": [
+            124,
+            154,
+            86
+          ],
+          "retention": 1,
+          "roughnessBias": -0.06,
+          "transmissionGain": 1.15,
+          "barkRoughnessBias": -0.035
+        },
+        "summer": {
+          "leafColor": "leaf.png",
+          "target": [
+            62,
+            90,
+            46
+          ],
+          "retention": 1,
+          "roughnessBias": 0,
+          "transmissionGain": 1,
+          "barkRoughnessBias": 0
+        },
+        "fall-early": {
+          "leafColor": "leaf/fall-early.png",
+          "target": [
+            65,
+            91,
+            47
+          ],
+          "retention": 1,
+          "roughnessBias": 0.01,
+          "transmissionGain": 0.99,
+          "barkRoughnessBias": 0
+        },
+        "fall-peak": {
+          "leafColor": "leaf/fall-peak.png",
+          "target": [
+            62,
+            90,
+            46
+          ],
+          "retention": 1,
+          "roughnessBias": 0.02,
+          "transmissionGain": 0.96,
+          "barkRoughnessBias": 0.01
+        },
+        "fall-late": {
+          "leafColor": "leaf/fall-late.png",
+          "target": [
+            65,
+            91,
+            47
+          ],
+          "retention": 1,
+          "roughnessBias": 0.03,
+          "transmissionGain": 0.93,
+          "barkRoughnessBias": 0.02
+        },
+        "winter": {
+          "leafColor": "leaf/winter.png",
+          "target": [
+            69,
+            90,
+            50
+          ],
+          "retention": 1,
+          "roughnessBias": 0.05,
+          "transmissionGain": 0.89,
+          "barkRoughnessBias": 0.03
+        }
+      }
+    },
+    {
+      "key": "slash_pine",
+      "id": 53,
+      "common": "Slash pine",
+      "latin": "Pinus elliottii",
+      "kind": "conifer",
+      "evergreen": true,
+      "pheno": {
+        "bud": 75,
+        "leaf": 125
+      },
+      "optics": {
+        "flex": 1.3,
+        "flutter": 0.6,
+        "kappa": 1.5,
+        "thin": 0.3,
+        "sheen": 0.08,
+        "zones": [
+          8,
+          10.5
+        ]
+      },
+      "leafForm": "bundle of two glossy very long pine needles",
+      "reproductionType": "cone",
+      "habitat": "habitat.jpg",
+      "tree": "tree.png",
+      "leaf": "leaf.png",
+      "reproductive": "reproductive.png",
+      "seasons": {
+        "spring": {
+          "leafColor": "leaf/spring.png",
+          "target": [
+            108,
+            144,
+            80
+          ],
+          "retention": 1,
+          "roughnessBias": -0.06,
+          "transmissionGain": 1.15,
+          "barkRoughnessBias": -0.035
+        },
+        "summer": {
+          "leafColor": "leaf.png",
+          "target": [
+            62,
+            92,
+            52
+          ],
+          "retention": 1,
+          "roughnessBias": 0,
+          "transmissionGain": 1,
+          "barkRoughnessBias": 0
+        },
+        "fall-early": {
+          "leafColor": "leaf/fall-early.png",
+          "target": [
+            65,
+            93,
+            52
+          ],
+          "retention": 1,
+          "roughnessBias": 0.01,
+          "transmissionGain": 0.99,
+          "barkRoughnessBias": 0
+        },
+        "fall-peak": {
+          "leafColor": "leaf/fall-peak.png",
+          "target": [
+            62,
+            92,
+            52
+          ],
+          "retention": 1,
+          "roughnessBias": 0.02,
+          "transmissionGain": 0.96,
+          "barkRoughnessBias": 0.01
+        },
+        "fall-late": {
+          "leafColor": "leaf/fall-late.png",
+          "target": [
+            65,
+            93,
+            52
+          ],
+          "retention": 1,
+          "roughnessBias": 0.03,
+          "transmissionGain": 0.93,
+          "barkRoughnessBias": 0.02
+        },
+        "winter": {
+          "leafColor": "leaf/winter.png",
+          "target": [
+            64,
+            90,
+            52
+          ],
+          "retention": 1,
+          "roughnessBias": 0.05,
+          "transmissionGain": 0.89,
+          "barkRoughnessBias": 0.03
+        }
+      }
+    },
+    {
+      "key": "longleaf_pine",
+      "id": 54,
+      "common": "Longleaf pine",
+      "latin": "Pinus palustris",
+      "kind": "conifer",
+      "evergreen": true,
+      "pheno": {
+        "bud": 70,
+        "leaf": 125
+      },
+      "optics": {
+        "flex": 1.3,
+        "flutter": 0.7,
+        "kappa": 1.4,
+        "thin": 0.3,
+        "sheen": 0.08,
+        "zones": [
+          7.5,
+          10
+        ]
+      },
+      "leafForm": "bundle of three extremely long drooping pine needles",
+      "reproductionType": "cone",
+      "habitat": "habitat.jpg",
+      "tree": "tree.png",
+      "leaf": "leaf.png",
+      "reproductive": "reproductive.png",
+      "seasons": {
+        "spring": {
+          "leafColor": "leaf/spring.png",
+          "target": [
+            120,
+            152,
+            90
+          ],
+          "retention": 1,
+          "roughnessBias": -0.06,
+          "transmissionGain": 1.15,
+          "barkRoughnessBias": -0.035
+        },
+        "summer": {
+          "leafColor": "leaf.png",
+          "target": [
+            70,
+            98,
+            54
+          ],
+          "retention": 1,
+          "roughnessBias": 0,
+          "transmissionGain": 1,
+          "barkRoughnessBias": 0
+        },
+        "fall-early": {
+          "leafColor": "leaf/fall-early.png",
+          "target": [
+            72,
+            99,
+            54
+          ],
+          "retention": 1,
+          "roughnessBias": 0.01,
+          "transmissionGain": 0.99,
+          "barkRoughnessBias": 0
+        },
+        "fall-peak": {
+          "leafColor": "leaf/fall-peak.png",
+          "target": [
+            70,
+            98,
+            54
+          ],
+          "retention": 1,
+          "roughnessBias": 0.02,
+          "transmissionGain": 0.96,
+          "barkRoughnessBias": 0.01
+        },
+        "fall-late": {
+          "leafColor": "leaf/fall-late.png",
+          "target": [
+            72,
+            99,
+            54
+          ],
+          "retention": 1,
+          "roughnessBias": 0.03,
+          "transmissionGain": 0.93,
+          "barkRoughnessBias": 0.02
+        },
+        "winter": {
+          "leafColor": "leaf/winter.png",
+          "target": [
+            72,
+            96,
+            52
+          ],
+          "retention": 1,
+          "roughnessBias": 0.05,
+          "transmissionGain": 0.89,
+          "barkRoughnessBias": 0.03
+        }
+      }
+    },
+    {
+      "key": "bald_cypress",
+      "id": 55,
+      "common": "Bald cypress",
+      "latin": "Taxodium distichum",
+      "kind": "conifer",
+      "evergreen": false,
+      "pheno": {
+        "bud": 100,
+        "leaf": 128,
+        "color": 290,
+        "peak": 305,
+        "drop": 322
+      },
+      "optics": {
+        "flex": 1,
+        "flutter": 0.6,
+        "kappa": 2.2,
+        "thin": 0.5,
+        "sheen": 0.08,
+        "zones": [
+          4.5,
+          10
+        ]
+      },
+      "leafForm": "flat feathery spray of soft fine linear needles",
+      "reproductionType": "cone",
+      "habitat": "habitat.jpg",
+      "tree": "tree.png",
+      "leaf": "leaf.png",
+      "reproductive": "reproductive.png",
+      "seasons": {
+        "spring": {
+          "leafColor": "leaf/spring.png",
+          "target": [
+            164,
+            200,
+            116
+          ],
+          "retention": 0.74,
+          "roughnessBias": -0.06,
+          "transmissionGain": 1.13,
+          "barkRoughnessBias": -0.035
+        },
+        "summer": {
+          "leafColor": "leaf.png",
+          "target": [
+            85,
+            122,
+            58
+          ],
+          "retention": 1,
+          "roughnessBias": 0,
+          "transmissionGain": 1,
+          "barkRoughnessBias": 0
+        },
+        "fall-early": {
+          "leafColor": "leaf/fall-early.png",
+          "target": [
+            126,
+            98,
+            47
+          ],
+          "retention": 0.98,
+          "roughnessBias": 0.025,
+          "transmissionGain": 0.95,
+          "barkRoughnessBias": 0
+        },
+        "fall-peak": {
+          "leafColor": "leaf/fall-peak.png",
+          "target": [
+            180,
+            96,
+            42
+          ],
+          "retention": 0.87,
+          "roughnessBias": 0.06,
+          "transmissionGain": 0.89,
+          "barkRoughnessBias": 0.01
+        },
+        "fall-late": {
+          "leafColor": "leaf/fall-late.png",
+          "target": [
+            144,
+            83,
+            42
+          ],
+          "retention": 0.38,
+          "roughnessBias": 0.12,
+          "transmissionGain": 0.74,
+          "barkRoughnessBias": 0.02
+        },
+        "winter": {
+          "leafColor": "leaf/winter.png",
+          "target": [
+            154,
+            106,
+            65
+          ],
+          "retention": 0,
+          "roughnessBias": 0.17,
+          "transmissionGain": 0.56,
+          "barkRoughnessBias": 0.03
+        }
+      }
+    },
+    {
+      "key": "southern_magnolia",
+      "id": 56,
+      "common": "Southern magnolia",
+      "latin": "Magnolia grandiflora",
+      "kind": "broad",
+      "evergreen": true,
+      "pheno": {
+        "bud": 105,
+        "leaf": 135,
+        "flower": [
+          140,
+          178
+        ]
+      },
+      "optics": {
+        "flex": 0.9,
+        "flutter": 0.5,
+        "kappa": 3,
+        "thin": 0.35,
+        "sheen": 0.65,
+        "zones": [
+          6.5,
+          10
+        ]
+      },
+      "leafForm": "thick glossy large oval entire smooth",
+      "reproductionType": "follicle",
+      "habitat": "habitat.jpg",
+      "tree": "tree.png",
+      "leaf": "leaf.png",
+      "reproductive": "reproductive.png",
+      "seasons": {
+        "spring": {
+          "leafColor": "leaf/spring.png",
+          "target": [
+            94,
+            126,
+            64
+          ],
+          "retention": 1,
+          "roughnessBias": -0.06,
+          "transmissionGain": 1.15,
+          "barkRoughnessBias": -0.035
+        },
+        "summer": {
+          "leafColor": "leaf.png",
+          "target": [
+            52,
+            80,
+            42
+          ],
+          "retention": 1,
+          "roughnessBias": 0,
+          "transmissionGain": 1,
+          "barkRoughnessBias": 0
+        },
+        "fall-early": {
+          "leafColor": "leaf/fall-early.png",
+          "target": [
+            54,
+            81,
+            42
+          ],
+          "retention": 1,
+          "roughnessBias": 0.01,
+          "transmissionGain": 0.99,
+          "barkRoughnessBias": 0
+        },
+        "fall-peak": {
+          "leafColor": "leaf/fall-peak.png",
+          "target": [
+            52,
+            80,
+            42
+          ],
+          "retention": 1,
+          "roughnessBias": 0.02,
+          "transmissionGain": 0.96,
+          "barkRoughnessBias": 0.01
+        },
+        "fall-late": {
+          "leafColor": "leaf/fall-late.png",
+          "target": [
+            54,
+            81,
+            42
+          ],
+          "retention": 1,
+          "roughnessBias": 0.03,
+          "transmissionGain": 0.93,
+          "barkRoughnessBias": 0.02
+        },
+        "winter": {
+          "leafColor": "leaf/winter.png",
+          "target": [
+            54,
+            80,
+            44
+          ],
+          "retention": 1,
+          "roughnessBias": 0.05,
+          "transmissionGain": 0.89,
+          "barkRoughnessBias": 0.03
+        }
+      }
+    },
+    {
+      "key": "sweetgum",
+      "id": 57,
+      "common": "Sweetgum",
+      "latin": "Liquidambar styraciflua",
+      "kind": "broad",
+      "evergreen": false,
+      "pheno": {
+        "bud": 100,
+        "leaf": 122,
+        "color": 285,
+        "peak": 306,
+        "drop": 326
+      },
+      "optics": {
+        "flex": 1,
+        "flutter": 1.2,
+        "kappa": 2.4,
+        "thin": 0.85,
+        "sheen": 0.2,
+        "zones": [
+          5.5,
+          9.5
+        ]
+      },
+      "leafForm": "five pointed star finely toothed leaf",
+      "reproductionType": "gumball",
+      "habitat": "habitat.jpg",
+      "tree": "tree.png",
+      "leaf": "leaf.png",
+      "reproductive": "reproductive.png",
+      "seasons": {
+        "spring": {
+          "leafColor": "leaf/spring.png",
+          "target": [
+            168,
+            200,
+            112
+          ],
+          "retention": 0.74,
+          "roughnessBias": -0.06,
+          "transmissionGain": 1.13,
+          "barkRoughnessBias": -0.035
+        },
+        "summer": {
+          "leafColor": "leaf.png",
+          "target": [
+            62,
+            100,
+            48
+          ],
+          "retention": 1,
+          "roughnessBias": 0,
+          "transmissionGain": 1,
+          "barkRoughnessBias": 0
+        },
+        "fall-early": {
+          "leafColor": "leaf/fall-early.png",
+          "target": [
+            99,
+            66,
+            74
+          ],
+          "retention": 0.98,
+          "roughnessBias": 0.025,
+          "transmissionGain": 0.95,
+          "barkRoughnessBias": 0
+        },
+        "fall-peak": {
+          "leafColor": "leaf/fall-peak.png",
+          "target": [
+            176,
+            32,
+            42
+          ],
+          "retention": 0.87,
+          "roughnessBias": 0.06,
+          "transmissionGain": 0.89,
+          "barkRoughnessBias": 0.01
+        },
+        "fall-late": {
+          "leafColor": "leaf/fall-late.png",
+          "target": [
+            129,
+            64,
+            68
+          ],
+          "retention": 0.38,
+          "roughnessBias": 0.12,
+          "transmissionGain": 0.74,
+          "barkRoughnessBias": 0.02
+        },
+        "winter": {
+          "leafColor": "leaf/winter.png",
+          "target": [
+            154,
+            106,
+            65
+          ],
+          "retention": 0,
+          "roughnessBias": 0.17,
+          "transmissionGain": 0.56,
+          "barkRoughnessBias": 0.03
+        }
+      }
+    },
+    {
+      "key": "eastern_cottonwood",
+      "id": 58,
+      "common": "Eastern cottonwood",
+      "latin": "Populus deltoides",
+      "kind": "broad",
+      "evergreen": false,
+      "pheno": {
+        "bud": 92,
+        "leaf": 118,
+        "flower": [
+          68,
+          95
+        ],
+        "color": 275,
+        "peak": 292,
+        "drop": 312
+      },
+      "optics": {
+        "flex": 1.2,
+        "flutter": 3,
+        "kappa": 2,
+        "thin": 0.85,
+        "sheen": 0.2,
+        "zones": [
+          2.5,
+          9.5
+        ]
+      },
+      "leafForm": "broad triangle coarsely toothed long flattened stalk",
+      "reproductionType": "capsule",
+      "habitat": "habitat.jpg",
+      "tree": "tree.png",
+      "leaf": "leaf.png",
+      "reproductive": "reproductive.png",
+      "seasons": {
+        "spring": {
+          "leafColor": "leaf/spring.png",
+          "target": [
+            182,
+            208,
+            122
+          ],
+          "retention": 0.74,
+          "roughnessBias": -0.06,
+          "transmissionGain": 1.13,
+          "barkRoughnessBias": -0.035
+        },
+        "summer": {
+          "leafColor": "leaf.png",
+          "target": [
+            74,
+            112,
+            52
+          ],
+          "retention": 1,
+          "roughnessBias": 0,
+          "transmissionGain": 1,
+          "barkRoughnessBias": 0
+        },
+        "fall-early": {
+          "leafColor": "leaf/fall-early.png",
+          "target": [
+            145,
+            137,
+            50
+          ],
+          "retention": 0.98,
+          "roughnessBias": 0.025,
+          "transmissionGain": 0.95,
+          "barkRoughnessBias": 0
+        },
+        "fall-peak": {
+          "leafColor": "leaf/fall-peak.png",
+          "target": [
+            212,
+            176,
+            50
+          ],
+          "retention": 0.87,
+          "roughnessBias": 0.06,
+          "transmissionGain": 0.89,
+          "barkRoughnessBias": 0.01
+        },
+        "fall-late": {
+          "leafColor": "leaf/fall-late.png",
+          "target": [
+            163,
+            119,
+            46
+          ],
+          "retention": 0.38,
+          "roughnessBias": 0.12,
+          "transmissionGain": 0.74,
+          "barkRoughnessBias": 0.02
+        },
+        "winter": {
+          "leafColor": "leaf/winter.png",
+          "target": [
+            154,
+            106,
+            65
+          ],
+          "retention": 0,
+          "roughnessBias": 0.17,
+          "transmissionGain": 0.56,
+          "barkRoughnessBias": 0.03
+        }
+      }
+    },
+    {
+      "key": "american_holly",
+      "id": 59,
+      "common": "American holly",
+      "latin": "Ilex opaca",
+      "kind": "broad",
+      "evergreen": true,
+      "pheno": {
+        "bud": 115,
+        "leaf": 140,
+        "flower": [
+          128,
+          150
+        ]
+      },
+      "optics": {
+        "flex": 0.9,
+        "flutter": 0.4,
+        "kappa": 3.2,
+        "thin": 0.3,
+        "sheen": 0.55,
+        "zones": [
+          5.5,
+          9.5
+        ]
+      },
+      "leafForm": "glossy thick spiny pointed scalloped edges",
+      "reproductionType": "berry",
+      "habitat": "habitat.jpg",
+      "tree": "tree.png",
+      "leaf": "leaf.png",
+      "reproductive": "reproductive.png",
+      "seasons": {
+        "spring": {
+          "leafColor": "leaf/spring.png",
+          "target": [
+            90,
+            122,
+            58
+          ],
+          "retention": 1,
+          "roughnessBias": -0.06,
+          "transmissionGain": 1.15,
+          "barkRoughnessBias": -0.035
+        },
+        "summer": {
+          "leafColor": "leaf.png",
+          "target": [
+            46,
+            74,
+            38
+          ],
+          "retention": 1,
+          "roughnessBias": 0,
+          "transmissionGain": 1,
+          "barkRoughnessBias": 0
+        },
+        "fall-early": {
+          "leafColor": "leaf/fall-early.png",
+          "target": [
+            48,
+            75,
+            39
+          ],
+          "retention": 1,
+          "roughnessBias": 0.01,
+          "transmissionGain": 0.99,
+          "barkRoughnessBias": 0
+        },
+        "fall-peak": {
+          "leafColor": "leaf/fall-peak.png",
+          "target": [
+            46,
+            74,
+            38
+          ],
+          "retention": 1,
+          "roughnessBias": 0.02,
+          "transmissionGain": 0.96,
+          "barkRoughnessBias": 0.01
+        },
+        "fall-late": {
+          "leafColor": "leaf/fall-late.png",
+          "target": [
+            48,
+            75,
+            39
+          ],
+          "retention": 1,
+          "roughnessBias": 0.03,
+          "transmissionGain": 0.93,
+          "barkRoughnessBias": 0.02
+        },
+        "winter": {
+          "leafColor": "leaf/winter.png",
+          "target": [
+            48,
+            72,
+            42
+          ],
+          "retention": 1,
+          "roughnessBias": 0.05,
+          "transmissionGain": 0.89,
+          "barkRoughnessBias": 0.03
+        }
+      }
+    },
+    {
+      "key": "tree_of_heaven",
+      "id": 60,
+      "common": "Tree-of-heaven",
+      "latin": "Ailanthus altissima",
+      "kind": "broad",
+      "evergreen": false,
+      "pheno": {
+        "bud": 110,
+        "leaf": 130,
+        "flower": [
+          155,
+          195
+        ],
+        "color": 295,
+        "peak": 310,
+        "drop": 325
+      },
+      "optics": {
+        "flex": 1.1,
+        "flutter": 1.3,
+        "kappa": 1.6,
+        "thin": 0.85,
+        "sheen": 0.1,
+        "zones": [
+          4,
+          8.5
+        ]
+      },
+      "leafForm": "long compound pinnate 15 lanceolate leaflets basal teeth",
+      "reproductionType": "samara",
+      "habitat": "habitat.jpg",
+      "tree": "tree.png",
+      "leaf": "leaf.png",
+      "reproductive": "reproductive.png",
+      "seasons": {
+        "spring": {
+          "leafColor": "leaf/spring.png",
+          "target": [
+            124,
+            152,
+            80
+          ],
+          "retention": 0.74,
+          "roughnessBias": -0.06,
+          "transmissionGain": 1.13,
+          "barkRoughnessBias": -0.035
+        },
+        "summer": {
+          "leafColor": "leaf.png",
+          "target": [
+            74,
+            106,
+            52
+          ],
+          "retention": 1,
+          "roughnessBias": 0,
+          "transmissionGain": 1,
+          "barkRoughnessBias": 0
+        },
+        "fall-early": {
+          "leafColor": "leaf/fall-early.png",
+          "target": [
+            130,
+            134,
+            59
+          ],
+          "retention": 0.98,
+          "roughnessBias": 0.025,
+          "transmissionGain": 0.95,
+          "barkRoughnessBias": 0
+        },
+        "fall-peak": {
+          "leafColor": "leaf/fall-peak.png",
+          "target": [
+            200,
+            184,
+            72
+          ],
+          "retention": 0.87,
+          "roughnessBias": 0.06,
+          "transmissionGain": 0.89,
+          "barkRoughnessBias": 0.01
+        },
+        "fall-late": {
+          "leafColor": "leaf/fall-late.png",
+          "target": [
+            151,
+            118,
+            54
+          ],
+          "retention": 0.38,
+          "roughnessBias": 0.12,
+          "transmissionGain": 0.74,
+          "barkRoughnessBias": 0.02
+        },
+        "winter": {
+          "leafColor": "leaf/winter.png",
+          "target": [
+            154,
+            106,
+            65
+          ],
+          "retention": 0,
+          "roughnessBias": 0.17,
+          "transmissionGain": 0.56,
+          "barkRoughnessBias": 0.03
+        }
+      }
+    }
+  ]
+}

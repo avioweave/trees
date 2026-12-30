@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AvioWeave Trees: materials catalog</title>
+<meta name="description" content="Browsable review catalog for the 44-species AvioWeave Trees material library: habitat, specimen, leaf and fruit images, searchable by name.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="AvioWeave Trees: materials catalog">
+<meta property="og:description" content="Habitat, catalog specimen, leaf and fruit/nut images for all 44 AvioWeave Trees species, plus full 512x512 PBR bark/leaf material maps, searchable by name.">
+<meta property="og:url" content="https://avioweave.github.io/trees/docs/materials-catalog/">
+<link rel="icon" href="../../brand/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../../brand/favicon-32.png">
+<link rel="apple-touch-icon" href="../../brand/apple-touch-icon.png">
+<link rel="stylesheet" href="materials-catalog.css">
+</head>
+<body>
+<form class="bar" id="bar" onsubmit="return false">
+  <a class="home" href="https://avioweave.github.io/" title="AvioWeave: all libraries and apps"><img src="../../brand/avioweave-icon-rounded.svg" width="22" height="22" alt="AvioWeave"></a>
+  <a class="title" href="../index.html" title="Back to the procedural 3D demo">AvioWeave Trees</a>
+  <input type="search" id="q" placeholder="Common or scientific name" aria-label="Find a species">
+  <label>Kind <select id="kind" aria-label="Leaf form">
+    <option value="">All species</option>
+    <option value="broad">Broadleaf</option>
+    <option value="needle">Needle/conifer</option>
+    <option value="palm">Palm</option>
+  </select></label>
+  <label class="chk"><input type="checkbox" id="nutOnly"> Has nut.png</label>
+  <output id="count"></output>
+</form>
+<header class="intro">
+  <h1>Materials catalog</h1>
+  <p>Review images for the 44 species in <a href="../index.html">AvioWeave Trees</a>'
+  <a href="https://github.com/avioweave/trees/blob/main/materials/manifest.json">materials/manifest.json</a>:
+  a habitat shot, a transparent catalog specimen, a summer leaf ID image and the reproductive
+  structure (fruit/acorn/seed/pod/cone), plus the exposed nut for hickories, black walnut and
+  beech. These thumbnails are ~200px previews &mdash; select any image to open the full 512x512
+  original. The full <a href="../../materials/">material library</a> (seasonal leaf colors, bark,
+  normal/height/roughness/transmission maps) is in the repo's <code>materials/&lt;species&gt;/</code>
+  folders for use with <code>materials/materials.js</code>'s three.js loader.</p>
+  <p class="disclaimer"><strong>This material library is an opt-in alternative, not a replacement:</strong>
+  AvioWeave Trees' procedural system (<code>src/</code>) still draws every texture in code and downloads
+  nothing by default. This catalog exists so the repo owner (and anyone else) can review the quality and
+  consistency of the new baked image/material assets. The images are generated interpretations, not field
+  photographs or verified botanical plates &mdash; check species details against local references before
+  relying on them for identification.</p>
+</header>
+<main id="main"></main>
+<footer>Material library: generated imagery for review and optional baked-material use, adapted species
+metadata from AvioWeave Trees' own <code>src/species.json</code> / <code>species-added.json</code>. See
+<a href="../../materials/README.md">materials/README.md</a> for the three.js loader and
+<a href="../../materials/SOURCE-LICENSE.txt">SOURCE-LICENSE.txt</a> for licensing (MIT, Lewis Moten).</footer>
+<script type="module">
+const res = await fetch('../../materials/manifest.json');
+const manifest = await res.json();
+const species = manifest.species;
+
+const main = document.getElementById('main');
+const q = document.getElementById('q');
+const kindSel = document.getElementById('kind');
+const nutOnly = document.getElementById('nutOnly');
+const count = document.getElementById('count');
+
+// manifest.json ships in this repo (not user input), so building markup from
+// its fields with innerHTML here is safe; no untrusted/remote data involved.
+for (const s of species) {
+  const hasNut = !!s.nut && s.nut !== s.reproductive;
+  const art = document.createElement('article');
+  art.dataset.kind = s.kind || '';
+  art.dataset.nut = hasNut ? '1' : '0';
+  art.dataset.search = (s.common + ' ' + s.latin + ' ' + s.key).toLowerCase();
+
+  const shots = [
+    ['habitat', 'thumbs/' + s.key + '-habitat.jpg', 'materials/' + s.key + '/habitat.jpg', 'Habitat · JPG'],
+    ['tree', 'thumbs/' + s.key + '-tree.png', 'materials/' + s.key + '/tree.png', 'Specimen · PNG'],
+    ['leaf', 'thumbs/' + s.key + '-leaf.png', 'materials/' + s.key + '/leaf.png', 'Leaf · PNG'],
+    ['reproductive', 'thumbs/' + s.key + '-reproductive.png', 'materials/' + s.key + '/reproductive.png', 'Fruit/seed · PNG'],
+  ];
+  if (hasNut) {
+    shots.push(['nut', 'thumbs/' + s.key + '-nut.png', 'materials/' + s.key + '/nut.png', 'Nut · PNG']);
+  }
+
+  const imgs = shots.map(([k, thumb, full, label]) =>
+    `<a href="../../${full}" title="Open full-size ${k} image"><img src="${thumb}" alt="${s.common} ${k}" loading="lazy"><span>${label} ↗</span></a>`
+  ).join('');
+
+  art.innerHTML = `
+    <div class="imgs">${imgs}</div>
+    <div class="body">
+      <h2>${s.common}</h2>
+      <div class="latin">${s.latin}</div>
+      <div class="badges">
+        <span class="badge kind">${s.leafForm || s.kind || ''}</span>
+        <span class="badge repro">${s.reproductionType || ''}</span>
+        ${hasNut ? '<span class="badge nut">nut.png</span>' : ''}
+      </div>
+    </div>`;
+  main.appendChild(art);
+}
+
+function apply() {
+  const term = q.value.trim().toLowerCase();
+  const wantKind = kindSel.value;
+  const wantNut = nutOnly.checked;
+  let n = 0;
+  for (const art of main.children) {
+    const matches = (!wantKind || art.dataset.kind === wantKind)
+      && (!wantNut || art.dataset.nut === '1')
+      && (!term || art.dataset.search.includes(term));
+    art.hidden = !matches;
+    if (matches) n++;
+  }
+  count.textContent = n + (n === 1 ? ' species' : ' species');
+}
+q.oninput = apply;
+kindSel.oninput = apply;
+nutOnly.oninput = apply;
+apply();
+</script>
+</body>
+</html>
