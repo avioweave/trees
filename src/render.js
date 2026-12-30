@@ -34,10 +34,27 @@ export function makeAtlas({ extra = false } = {}) {
   const R = mulberry32(99);
   const at = (cell, fn) => { g.save(); g.translate((cell % N) * S, Math.floor(cell / N) * S); g.beginPath(); g.rect(0, 0, S, S); g.clip(); fn(); g.restore(); };
   const shade = () => { const v = 215 + Math.floor(R() * 40); return `rgb(${v},${v},${v})`; };
-  // bark: light streaks (tinted per species by vertex colour)
+  // bark: a continuous mottled base (so coarse near-tube tessellation, as few as 3-6 sides around the trunk, never
+  // samples a single hard-edged stripe) with thin, semi-transparent streaks blended over it -- tinted per species by
+  // vertex colour. The original version drew 260 fully-opaque solid-color vertical lines with no base texture, which
+  // at low circumferential vertex counts quantized into a handful of visibly distinct colored stripes per trunk
+  // segment ("bark looks like strict lines of different colors"). Lower contrast + alpha blending + an underlying
+  // noise field reads as mottled bark instead, even when only a few faces sample the cell around the tube.
   at(CELL.bark, () => {
-    g.fillStyle = '#d8d8d8'; g.fillRect(0, 0, S, S);
-    for (let i = 0; i < 260; i++) { const v = 150 + Math.floor(R() * 100); g.strokeStyle = `rgb(${v},${v},${v})`; g.lineWidth = 1 + R() * 3; const x = R() * S; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + (R() - 0.5) * 12, S); g.stroke(); }
+    g.fillStyle = '#c9c9c9'; g.fillRect(0, 0, S, S);
+    // low-frequency base mottling (no hard edges) so adjacent sampled columns are never flat, uniform color
+    for (let i = 0; i < 90; i++) {
+      const x = R() * S, y = R() * S, r = 18 + R() * 46, v = 178 + Math.floor(R() * 42);
+      const grad = g.createRadialGradient(x, y, 0, x, y, r);
+      grad.addColorStop(0, `rgba(${v},${v},${v},0.5)`); grad.addColorStop(1, `rgba(${v},${v},${v},0)`);
+      g.fillStyle = grad; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+    }
+    g.globalAlpha = 0.4;
+    for (let i = 0; i < 340; i++) {
+      const v = 150 + Math.floor(R() * 90); g.strokeStyle = `rgb(${v},${v},${v})`; g.lineWidth = 1 + R() * 2.4;
+      const x = R() * S; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + (R() - 0.5) * 16, S); g.stroke();
+    }
+    g.globalAlpha = 1;
   });
   const leaf = (x, y, a, l, w, kind) => {
     g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = shade(); g.beginPath();

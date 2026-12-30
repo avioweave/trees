@@ -145,7 +145,7 @@ function drawChart(sp) {
   keys.forEach(([k, c], i) => { g.fillStyle = c; g.fillRect(W - 92, 20 + i * 13, 8, 8); g.fillStyle = '#cfd8e0'; g.fillText(k, W - 80, 28 + i * 13); });
 }
 function refreshEmitters() {
-  const list = state.view === 'forest' && forest && forest.natural ? forest.particleEmitters(camera, 90, 160) : viewEmitters;
+  const list = (state.view === 'forest' || state.view === 'stand') && forest && forest.natural ? forest.particleEmitters(camera, 90, 160) : viewEmitters;
   particles.setEnabled(state.particles && state.look === 'natural');
   particles.setEmitters(list, { debris: () => [0.16, 0.11, 0.07] });
 }
@@ -326,9 +326,9 @@ const VIEWS = {
     return { pos: [tgt[0] + 0.5, tgt[1] - 0.08, tgt[2] + 0.35], target: tgt };
   },
   forest() {
-    const fk = state.look + ':' + state.region;
+    const fk = 'forest:' + state.look + ':' + state.region;
     if (forest && forest.userData !== fk) { forest.dispose(); forest = null; }
-    if (!forest) { forest = new Forest({ renderer, ground: (g) => g, mode: state.mode, quality: state.quality, look: state.look, wind: state.look === 'natural' ? wind : undefined }); forest.userData = fk; }
+    if (!forest) { forest = new Forest({ renderer, ground: (g) => g, heightAt: hill, mode: state.mode, quality: state.quality, look: state.look, wind: state.look === 'natural' ? wind : undefined }); forest.userData = fk; }
     if (forest.quality !== state.quality) forest.setQuality(state.quality);
     forest.setClimate(state.zone !== '7a' ? { zone: state.zone } : null);
     forest.setYear(state.year);
@@ -345,6 +345,29 @@ const VIEWS = {
     forest.group.userData.shared = true;
     setGround(3000, true);
     return { pos: [-40, hill(-40, 160) + 26, 160], target: [40, hill(40, 20) + 8, 20], fly: true };
+  },
+  // a forest of just one species (a "stand"), same fly navigation and patch mechanics as forest() -- Forest.addPatch
+  // takes any record list, so the only change needed was a species-restricted record generator below
+  stand() {
+    const fk = 'stand:' + state.look + ':' + state.species;
+    if (forest && forest.userData !== fk) { forest.dispose(); forest = null; }
+    if (!forest) { forest = new Forest({ renderer, ground: (g) => g, heightAt: hill, mode: state.mode, quality: state.quality, look: state.look, wind: state.look === 'natural' ? wind : undefined }); forest.userData = fk; }
+    if (forest.quality !== state.quality) forest.setQuality(state.quality);
+    forest.setClimate(state.zone !== '7a' ? { zone: state.zone } : null);
+    forest.setYear(state.year);
+    forest.setMode(state.mode);
+    forest.setSnow(!!season().snow);
+    forest.setDate(dateOf(season().doy));
+    forest.setLights(false);
+    if (!forest.patches.size) {
+      const t0 = performance.now();
+      for (const [k, recs] of forestRecordsOneSpecies(2027, state.species)) forest.addPatch(k, recs);
+      forestStats.buildMs = Math.round(performance.now() - t0);
+    }
+    content.add(forest.group);
+    forest.group.userData.shared = true;
+    setGround(1600, true);
+    return { pos: [-30, hill(-30, 90) + 20, 90], target: [20, hill(20, 10) + 6, 10], fly: true };
   },
 };
 
@@ -391,19 +414,70 @@ function forestRecords(seed, region = 'virginia') {
   return patches;
 }
 
-// fly camera: drag to look, WASD / arrows move, Q / E down / up, Shift faster, wheel = speed
+// a stand of just one species: same hill/clearing terrain and tree density as forestRecords, but every tree is
+// the chosen species (Lewis asked for a way to see one species' canopy/form without a mixed forest around it)
+function forestRecordsOneSpecies(seed, speciesKey) {
+  const R = mulberry32(seed);
+  const table = state.look === 'classic' ? CLASSIC_SPECIES_TABLE.species : SPECIES;
+  const sp = table.find((s) => s.key === speciesKey) || table[0];
+  const patches = new Map();
+  const put = (r) => { const k = `${Math.floor(r.e / 200)},${Math.floor(r.n / 200)}`; let a = patches.get(k); if (!a) patches.set(k, (a = [])); a.push(r); };
+  const S = 8, half = 400;
+  for (let e = -half; e < half; e += S) for (let n = -half; n < half; n += S) {
+    const x = e + (R() - 0.5) * S * 0.9, y = n + (R() - 0.5) * S * 0.9;
+    const dens = 0.6 + 0.4 * Math.sin(x / 150) * Math.cos(y / 180);
+    if (R() > Math.min(0.92, dens + 0.2)) { R(); continue; }
+    const H = (sp.height_m[0] + (sp.height_m[1] - sp.height_m[0]) * (0.3 + 0.6 * R())) * 0.8;
+    put({ e: x, n: y, g: hill(x, -y), h: H, cr: H * FORMS[sp.form].crown, sp: sp.id, id: hash32(Math.round(x * 10), Math.round(y * 10), seed) });
+  }
+  forestStats.trees = [...patches.values()].reduce((a, b) => a + b.length, 0);
+  forestStats.patches = patches.size;
+  return patches;
+}
+
+// fly camera: left-drag to look, right-drag (or two-finger drag) to pan, WASD / arrows move, Q / E down / up,
+// Shift faster, wheel dollies forward/back (real zoom), Shift+wheel adjusts move speed instead.
 class Fly {
   constructor(cam, el) {
-    this.cam = cam; this.el = el; this.keys = new Set(); this.speed = 25; this.yaw = 0; this.pitch = 0; this.enabled = false; this.drag = null; this.touches = 0;
-    el.addEventListener('pointerdown', (e) => { if (!this.enabled) return; this.drag = [e.clientX, e.clientY]; if (e.pointerType === 'touch') this.touches++; el.setPointerCapture(e.pointerId); });
-    el.addEventListener('pointerup', (e) => { this.drag = null; if (e.pointerType === 'touch') this.touches = Math.max(0, this.touches - 1); });
-    el.addEventListener('pointercancel', () => { this.drag = null; this.touches = 0; });
+    this.cam = cam; this.el = el; this.keys = new Set(); this.speed = 25; this.yaw = 0; this.pitch = 0; this.enabled = false; this.drag = null; this.pan = null; this.touches = 0;
+    el.addEventListener('contextmenu', (e) => { if (this.enabled) e.preventDefault(); });
+    el.addEventListener('pointerdown', (e) => {
+      if (!this.enabled) return;
+      if (e.button === 2 || e.button === 1) this.pan = [e.clientX, e.clientY]; else this.drag = [e.clientX, e.clientY];
+      if (e.pointerType === 'touch') this.touches++;
+      el.setPointerCapture(e.pointerId);
+    });
+    el.addEventListener('pointerup', (e) => { this.drag = null; this.pan = null; if (e.pointerType === 'touch') this.touches = Math.max(0, this.touches - 1); });
+    el.addEventListener('pointercancel', () => { this.drag = null; this.pan = null; this.touches = 0; });
     el.addEventListener('pointermove', (e) => {
-      if (!this.enabled || !this.drag) return;
+      if (!this.enabled) return;
+      if (this.pan) {
+        // real panning: translate along the camera's own right/up axes, scaled by move speed (not fixed pixels),
+        // so panning feels consistent with how fast WASD already moves at this altitude/zoom level
+        const dx = e.clientX - this.pan[0], dy = e.clientY - this.pan[1];
+        const right = new THREE.Vector3(1, 0, 0).applyQuaternion(this.cam.quaternion);
+        const up = new THREE.Vector3(0, 1, 0).applyQuaternion(this.cam.quaternion);
+        const k = this.speed * 0.01;
+        this.cam.position.addScaledVector(right, -dx * k).addScaledVector(up, dy * k);
+        this.cam.position.y = Math.max(this.cam.position.y, hill(this.cam.position.x, this.cam.position.z) + 1.7);
+        this.pan = [e.clientX, e.clientY];
+        return;
+      }
+      if (!this.drag) return;
       this.yaw -= (e.clientX - this.drag[0]) * 0.004; this.pitch = Math.max(-1.45, Math.min(1.45, this.pitch - (e.clientY - this.drag[1]) * 0.004));
       this.drag = [e.clientX, e.clientY];
     });
-    el.addEventListener('wheel', (e) => { if (!this.enabled) return; e.preventDefault(); this.speed = Math.max(3, Math.min(400, this.speed * (e.deltaY > 0 ? 0.85 : 1.18))); }, { passive: false });
+    el.addEventListener('wheel', (e) => {
+      if (!this.enabled) return;
+      e.preventDefault();
+      if (e.shiftKey) { this.speed = Math.max(3, Math.min(400, this.speed * (e.deltaY > 0 ? 0.85 : 1.18))); return; }
+      // real dolly: move the camera along its own forward vector instead of just changing fly.speed, so the
+      // wheel actually zooms toward/away from what's in view (matches the surfaces repo's wheel fix)
+      const f = new THREE.Vector3(-Math.sin(this.yaw) * Math.cos(this.pitch), -Math.sin(this.pitch), -Math.cos(this.yaw) * Math.cos(this.pitch)).normalize();
+      const dist = this.speed * 0.12 * (e.deltaY > 0 ? -1 : 1);
+      this.cam.position.addScaledVector(f, dist);
+      this.cam.position.y = Math.max(this.cam.position.y, hill(this.cam.position.x, this.cam.position.z) + 1.7);
+    }, { passive: false });
     addEventListener('keydown', (e) => { if (this.enabled && !e.target.closest('select,input')) { this.keys.add(e.code); if (e.code.startsWith('Arrow')) e.preventDefault(); } });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
   }
@@ -465,7 +539,7 @@ function applyLook() {
   placeSun();
   const sky = night ? 0x060b16 : season().snow ? 0xc9d4de : L.sky;
   scene.background = new THREE.Color(sky);
-  scene.fog = state.view === 'forest' ? new THREE.Fog(sky, 300, 1900) : null;
+  scene.fog = (state.view === 'forest' || state.view === 'stand') ? new THREE.Fog(sky, 300, 1900) : null;
   lights.frame(clock, state.lights, night, renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)));
 }
 // the camera is fitted to the scene only when the view (or, for the single-species views, the species) changes, or
@@ -490,7 +564,7 @@ function build() {
   clearContent();
   const cam = VIEWS[state.view]?.() || VIEWS.gallery();
   fly.enabled = !!cam.fly; controls.enabled = !cam.fly;
-  const fitKey = state.view + (['seasons', 'lods', 'tree', 'cycle'].includes(state.view) ? ':' + state.species : '') + (state.view === 'cycle' ? ':' + state.closeup : '');
+  const fitKey = state.view + (['seasons', 'lods', 'tree', 'cycle', 'stand'].includes(state.view) ? ':' + state.species : '') + (state.view === 'cycle' ? ':' + state.closeup : '');
   if (pendingCam && pendingCam[0] === (cam.fly ? 'f' : 'o')) {
     const c = pendingCam;
     if (cam.fly) { camera.position.set(c[1], c[2], c[3]); fly.yaw = c[4]; fly.pitch = c[5]; fly.apply(); }
@@ -501,7 +575,7 @@ function build() {
   }
   pendingCam = null;
   fitted = fitKey;
-  $('help').textContent = cam.fly ? 'Drag to look · W A S D / arrows to fly · Q / E down / up · Shift faster · wheel = speed (touch: two fingers fly)'
+  $('help').textContent = cam.fly ? 'Drag to look · right-drag (or middle-drag) to pan · W A S D / arrows to fly · Q / E down / up · Shift faster · wheel to zoom · Shift+wheel = speed (touch: two fingers fly)'
     : state.view === 'lods' ? 'Same tree at every level, side by side. Drag to orbit, scroll to zoom.' : 'Drag to orbit, right-drag to pan, scroll to zoom.';
   applyLook();
   saveHash();
@@ -548,12 +622,12 @@ function render(dt = 0) {
   if (playing && (playAcc += dt) > 0.25) { playAcc = 0; state.doy = state.doy % 365 + 3; build(); }
   wind.update(dt);
   particles.update(dt);
-  if (forest && state.view === 'forest' && forest.stats.rebuilds !== lastRebuilds) { lastRebuilds = forest.stats.rebuilds; refreshEmitters(); }
+  if (forest && (state.view === 'forest' || state.view === 'stand') && forest.stats.rebuilds !== lastRebuilds) { lastRebuilds = forest.stats.rebuilds; refreshEmitters(); }
   if (LIGHTS[state.light]?.az) placeSun();
   fly.step(dt);
   if (fly.enabled) { const cs = camString(); if (cs !== lastFly) { lastFly = cs; hashDue ||= performance.now() + 400; } }
   if (hashDue && performance.now() > hashDue) saveHash();
-  if (forest && state.view === 'forest') forest.frame(camera, clock, { night: state.night });
+  if (forest && (state.view === 'forest' || state.view === 'stand')) forest.frame(camera, clock, { night: state.night });
   lights.frame(clock, state.lights, state.night, renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)));
   renderer.info.reset();
   renderer.render(scene, camera);
@@ -566,7 +640,7 @@ function render(dt = 0) {
     l.el.style.display = on ? '' : 'none';
     if (on) { l.el.style.left = `${(v3.x + 1) / 2 * w}px`; l.el.style.top = `${(1 - v3.y) / 2 * h}px`; }
   }
-  const fs = forest && state.view === 'forest' ? forest.stats : null;
+  const fs = forest && (state.view === 'forest' || state.view === 'stand') ? forest.stats : null;
   $('stats').textContent = `${fps.toFixed(0)} fps · ${renderer.info.render.calls} draws · ${(renderer.info.render.triangles / 1000).toFixed(0)}k tris` +
     (fs ? `\n${forestStats.trees.toLocaleString('en-US')} trees + ${fs.fillers.toLocaleString('en-US')} fillers · ${forestStats.patches} patches\n` +
       (fs.mode === 'simple' ? `simple ${fs.simple} · bare ${fs.bare}` : `near ${fs.near} · mid ${fs.mid} · far ${fs.far}`) + ` · lights ${fs.lightsBulbs}` : '') +

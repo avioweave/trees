@@ -51,7 +51,7 @@ export function naturalTreeGeometry(sp, opts = {}) {
   const stage = opts.stage || 'mature';
   const seed = opts.seed ?? 1;
   const height = opts.H || (sp.height_m[0] + sp.height_m[1]) / 2;
-  const tree = generateTree(sp, seed, lod, { stage, height });
+  const tree = generateTree(sp, seed, lod, { stage, height, twigAim: true });
   const sk = treeChains(tree);
   const conifer = sp.kind === 'conifer';
   const depthCap = conifer ? [6, 4, 3] : [12, 8, 5];

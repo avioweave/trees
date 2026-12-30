@@ -155,6 +155,9 @@ export const FOREST_DEFAULTS = {
   fill: true,                // add gap fillers (addFillers) to each patch
   clear: null,               // clearing shapes no tree or filler is placed in
   ground: (g) => g,          // patch ground elevation -> scene y (vertical exaggeration etc.)
+  heightAt: null,            // optional (x, z) -> terrain y, for conforming ground-level visuals (litter carpet) to
+                              // real local slope instead of assuming the tree's own ground point is flat under its
+                              // whole crown footprint (sloped terrain otherwise clips a flat litter disc into the hill)
   date: '',                  // 'YYYY-MM-DD' or Date ('' = today): season and holiday-light season
   snow: false,               // snow on branches and foliage
   lights: true,              // holiday lights (in season, on yard conifers with a property id)
@@ -189,6 +192,7 @@ export class Forest {
     this.radius = o.radius;
     this.perPatch = o.perPatch;
     this.ground = o.ground;
+    this.heightAt = typeof o.heightAt === 'function' ? o.heightAt : null;
     this.clear = o.clear;
     this.group = new THREE.Group();
     this.group.name = 'forest';
@@ -288,7 +292,10 @@ export class Forest {
 
   geometry(sp, lod, v) {
     if (!this.natural) return this.classicGeometry(sp, lod, v);
-    return this.cached(`n:${sp.id}:${lod}:${v}`, () => canopyGeometry(this.classicGeometry(sp, lod, v), speciesTraits(sp, this.table)));
+    return this.cached(`n:${sp.id}:${lod}:${v}`, () => {
+      const base = buildGeometry(generateTree(sp, hash32(sp.id, lod, v, 2027), lod, { twigAim: true }), sp, lod);
+      return canopyGeometry(base, speciesTraits(sp, this.table));
+    });
   }
 
   // baked atlas slot of a species (side / top frames), baking it on first use
@@ -613,7 +620,11 @@ export class Forest {
         if (rs.fluff && fr > 0.003) { rates.seedfluff = Math.min(1, fr * 1.5); colors.seedfluff = [0.85, 0.83, 0.78]; }
       }
       const cover = st[o + 11] * (1 - st[o + 13]);
-      const fallRate = Math.min(1, Math.max(0, (b.drop - a.drop) / 4) * 12) * Math.max(0.2, st[o + 11]);
+      // fall leaf-drop rate: used to look dramatic (12x the day-over-day change in drop fraction, saturating to max
+      // density almost immediately once the seasonal drop curve started moving) -- Lewis's "too many leaves falling
+      // at once" complaint. Toned down to a third of that gain so the same total litter accumulates over more of the
+      // drop season instead of mostly in one saturated burst.
+      const fallRate = Math.min(1, Math.max(0, (b.drop - a.drop) / 4) * 4) * Math.max(0.2, st[o + 11]);
       const turn = Math.min(1, st[o + 7] * 1.2);
       const y0 = F.y0 ?? (F.start ? F.start[0] : 0.3);
       return {
@@ -645,7 +656,7 @@ export class Forest {
       if (d < Math.max(objR, carpetR)) lt.push(rec);
     }
     const nf = this.fruitLayer.setTrees(fr);
-    const nl = this.litterLayer.setTrees(lt, { objectR: objR, wind: this.wind, cam: { x: ce, y: this.last.y ?? 0, z: -cn } });
+    const nl = this.litterLayer.setTrees(lt, { objectR: objR, wind: this.wind, cam: { x: ce, y: this.last.y ?? 0, z: -cn }, heightAt: this.heightAt });
     Object.assign(this.stats, { fruit: nf, litterObjects: nl.objects, litterDiscs: nl.discs });
     if (this.stats.tiers) this.stats.tiers.ground = { ...this.stats.tiers.ground, fruit: nf, litterObjects: nl.objects, litterDiscs: nl.discs };
   }

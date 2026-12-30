@@ -102,12 +102,18 @@ export class TreeKit {
     return g;
   }
 
-  // the geometry the kit's material draws (natural: with canopy attributes)
+  // the geometry the kit's material draws (natural: with canopy attributes). Natural near trees are generated with
+  // twigAim (real branch-direction twig sprites + fuller near canopy, see generator.js) -- a separate build (and
+  // cache key) from classicGeometry so the classic look's byte-identical v0.1.0 output is untouched.
   geometry(sp, lod = 0, seed = 0) {
     if (!this.natural) return this.classicGeometry(sp, lod, seed);
     const k = `n:${sp.id}:${lod}:${seed}`;
     let g = this.geos.get(k);
-    if (!g) { g = canopyGeometry(this.classicGeometry(sp, lod, seed), speciesTraits(sp, this.table)); this.geos.set(k, g); }
+    if (!g) {
+      const base = buildGeometry(generateTree(sp, hash32(sp.id, lod, seed, 2027), lod, { twigAim: true }), sp, lod);
+      g = canopyGeometry(base, speciesTraits(sp, this.table));
+      this.geos.set(k, g);
+    }
     return g;
   }
 

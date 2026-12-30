@@ -60,6 +60,15 @@ const mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
 const len = (a) => Math.hypot(a[0], a[1], a[2]);
 const norm = (a) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+// same tangent basis render.js (natural.js) builds from a card's normal for its rot -> screen-space rotation, so a
+// rot computed here lines up with how the twig sprite is actually drawn on screen
+const cardBasis = (n) => {
+  let t1 = Math.abs(n[1]) > 0.92 ? [1, 0, 0] : [0, 1, 0];
+  t1 = norm(cross(t1, n));
+  const t2 = norm(cross(n, t1));
+  return [t1, t2];
+};
 
 // allowed crown radius at relative crown height t (0 bottom .. 1 top), as a fraction of the form's crown radius
 function envelope(shape, t) {
@@ -164,22 +173,35 @@ export function generateTree(sp, seed, lod = 0, opts = {}) {
 
   if (F.kind === 'con') return conifer(sp, F, R, out, lean, lod, cardS, seg, card, bent, rs);
 
-  const N = lod === 0 ? F.pts : Math.max(14, Math.round(F.pts * 0.2));
+  // near-level canopy fullness (natural look only -- keeps classic's byte-identical geometry untouched): species
+  // felt sparse/empty at close range (black oak reported as an example) -- 35% more crown points at lod 0, and an
+  // extra leaf card per cluster below. Growing near tris only makes the lod.test.mjs inequality (mid tris * 4 <
+  // near tris) easier, not harder, to satisfy.
+  const fuller = !!opts.twigAim && lod === 0;
+  const N = lod === 0 ? Math.round(F.pts * (fuller ? 1.35 : 1)) : Math.max(14, Math.round(F.pts * 0.2));
   const pts = crownPoints(R, F, N, lean);
   const rTwig = 0.011 / Math.sqrt(pts.length) * rs;
   const center = [lean[0] * 0.65, F.y0 + (1 - F.y0) * 0.5, lean[2] * 0.65];
   const leafPer = lod === 0 ? 1 : 1;
   const maxDepth = lod === 0 ? 9 : 4;
 
-  const leafCluster = (p) => {
+  const twigAim = !!opts.twigAim;    // natural look only (keeps the classic look's RNG stream byte-identical)
+  const leafCluster = (p, dir) => {
     const nrm = norm(add(sub(p, center), [0, 0.35, 0]));
-    const k = lod === 0 ? 3 : 2;
+    const k = lod === 0 ? (fuller ? 4 : 3) : 2;
     for (let i = 0; i < k; i++) {
       const q = i === 0 ? p : add(p, [(R() - 0.5) * cardS * 0.8, (R() - 0.5) * cardS * 0.6, (R() - 0.5) * cardS * 0.8]);
       card(q, nrm, cardS * (0.8 + 0.4 * R()), 1);
     }
     if (flowers && R() < 0.7) card(add(p, mul(nrm, cardS * 0.15)), nrm, cardS * 0.75, 2);
-    card(p, nrm, cardS * 1.25, 3);     // fine twigs, visible when bare
+    // fine twigs, visible when bare: the twig atlas sprite (render.js CELL.twig) draws a branching pattern
+    // radiating out from one end, so its in-plane rotation must follow the real local twig direction (the last
+    // segment grown into this leaf point) -- a fully random rotation (the old/classic behaviour) made twigs point
+    // every which way including back toward the trunk/crown interior, which read as "branches sticking out
+    // backward". Gated behind twigAim (natural look only) so the classic look's RNG stream, and therefore its
+    // byte-identical geometry, is untouched.
+    const twigRot = twigAim && dir ? (() => { const [t1, t2] = cardBasis(nrm); return Math.atan2(dot(dir, t2), dot(dir, t1)); })() : R() * Math.PI * 2;
+    out.cards.push({ p, n: nrm, s: cardS * 1.25, rot: twigRot, kind: 3, r: R() });
   };
 
   const grow = (node, group, depth, r) => {
@@ -187,7 +209,7 @@ export function generateTree(sp, seed, lod = 0, opts = {}) {
       for (const p of group) {
         const d = len(sub(p, node));
         if (d > 1e-4) bent(node, p, rTwig * Math.sqrt(Math.max(1, group.length)) * 0.8, rTwig * 0.6, d > 0.08 ? 2 : 1, F.crook);
-        leafCluster(p);
+        leafCluster(p, d > 1e-4 ? norm(sub(p, node)) : null);
       }
       return;
     }

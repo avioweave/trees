@@ -45,18 +45,19 @@
       <option value="tree">One tree</option>
       <option value="cycle">One species: flowers, fruit, seeds</option>
       <option value="forest">Forest (fly)</option>
+      <option value="stand">Forest of one species (fly)</option>
     </select></label>
-    <label data-for="seasons lods tree cycle">Species <select id="species"></select></label>
+    <label data-for="seasons lods tree cycle stand">Species <select id="species"></select></label>
     <label data-for="gallery lods tree forest cycle">Season <select id="season"></select></label>
     <label data-for="gallery lods tree forest cycle" title="Day of the year (local date)">Date <input type="range" id="doy" min="1" max="365" step="1" value="190"> <span id="doyOut"></span> <button type="button" id="play" title="Play the year">▶</button></label>
     <label class="nat" title="USDA hardiness zone: moves the calendar (spring earlier / fall later in warmer zones)">Zone <select id="zone"><option value="4a">4a</option><option value="4b">4b</option><option value="5a">5a</option><option value="5b">5b</option><option value="6a">6a</option><option value="6b">6b</option><option value="7a">7a</option><option value="7b">7b</option><option value="8a">8a</option><option value="8b">8b</option><option value="9a">9a</option><option value="9b">9b</option><option value="10a">10a</option><option value="10b">10b</option></select></label>
-    <label class="nat" data-for="cycle tree forest" title="Crop year: oaks, beech and hickories mast in some years (seeded)">Crop <select id="year"><option value="2024">2024</option><option value="2025">2025</option><option value="2026">2026</option><option value="2027">2027</option><option value="2028">2028</option><option value="2029">2029</option><option value="2030">2030</option></select></label>
+    <label class="nat" data-for="cycle tree forest stand" title="Crop year: oaks, beech and hickories mast in some years (seeded)">Crop <select id="year"><option value="2024">2024</option><option value="2025">2025</option><option value="2026">2026</option><option value="2027">2027</option><option value="2028">2028</option><option value="2029">2029</option><option value="2030">2030</option></select></label>
     <label data-for="cycle">Close-up <select id="closeup"><option value="branch">a branch</option><option value="tree">the tree</option><option value="ground">the ground</option></select></label>
     <label data-for="gallery seasons tree lods cycle">Seed <input type="range" id="seed" min="0" max="99" step="1" value="0"> <span id="seedOut">0</span></label>
     <label data-for="tree">Level <select id="lod"><option value="near">near</option><option value="mid">mid</option><option value="far">far</option><option value="impostor-mid">mid impostor</option><option value="impostor-far">far impostor</option></select></label>
     <label data-for="forest">Region <select id="region"><option value="virginia">Virginia</option><option value="florida">Florida coast</option></select></label>
-    <label data-for="forest">Quality <select id="quality"><option value="low">low</option><option value="medium">medium</option><option value="high">high</option><option value="ultra">ultra</option></select></label>
-    <label data-for="forest">Trees <select id="mode"><option value="procedural">procedural (LOD)</option><option value="simple">simple</option></select></label>
+    <label data-for="forest stand">Quality <select id="quality"><option value="low">low</option><option value="medium">medium</option><option value="high">high</option><option value="ultra">ultra</option></select></label>
+    <label data-for="forest stand">Trees <select id="mode"><option value="procedural">procedural (LOD)</option><option value="simple">simple</option></select></label>
     <label title="natural: light through leaves, wind (v0.2); classic: v0.1.0 / AvioWeave Sim">Look <select id="look"><option value="natural">natural</option><option value="classic">classic (v0.1)</option></select></label>
     <label>Light <select id="light"><option value="noon">noon sun</option><option value="against">against the sun</option><option value="overcast">overcast</option><option value="sunset">sunset</option></select></label>
     <label class="nat">Wind <select id="wind"><option value="custom">custom</option></select></label>

@@ -94,6 +94,11 @@ for (const s of species) {
         <span class="badge repro">${s.reproductionType || ''}</span>
         ${hasNut ? '<span class="badge nut">nut.png</span>' : ''}
       </div>
+      <div class="demo-links">
+        <a href="../index.html#view=tree&species=${s.key}" title="One ${s.common} tree, every season/level/wind in the live demo">One tree ↗</a>
+        <a href="../index.html#view=stand&species=${s.key}" title="A whole forest of just ${s.common} in the live demo">Forest of this species ↗</a>
+        <a href="../index.html#view=seasons&species=${s.key}" title="${s.common} through the year in the live demo">Through the seasons ↗</a>
+      </div>
     </div>`;
   main.appendChild(art);
 }

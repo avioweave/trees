@@ -250,8 +250,11 @@ export class LitterLayer {
     this.objects = 0; this.discs = 0;
   }
   // list: tree records (see FruitLayer); objectR: radius for fallen objects; wind: { direction } (from, degrees);
-  // cam: {x, z} camera position (objects only within objectR of it)
-  setTrees(list, { objectR = 40, wind = null, cam = { x: 0, y: 0, z: 0 } } = {}) {
+  // cam: {x, z} camera position (objects only within objectR of it); heightAt(x, z) -> terrain y, optional: samples
+  // the real terrain around each disc's footprint so a flat carpet disc never clips into sloped ground (it takes the
+  // highest sample under its footprint and sits on top of it, which can float slightly above a downhill edge but
+  // never visibly cuts into the hill the way a single flat sample at the tree's own point can)
+  setTrees(list, { objectR = 40, wind = null, cam = { x: 0, y: 0, z: 0 }, heightAt = null } = {}) {
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
     const A = this.carpet.geometry.attributes.iLitter;
     let nc = 0;
@@ -260,7 +263,16 @@ export class LitterLayer {
       const L = t.litter;
       if (L && L.density > 0.02 && nc < this.carpetMax) {
         const r = t.r * 1.35;
-        m4.compose(v.set(t.x, t.y + 0.015 + (t.id % 7) * 0.002, t.z), q.identity(), sc.set(r, 1, r));
+        let discY = t.y;
+        if (heightAt) {
+          discY = t.y;
+          for (let a = 0; a < 8; a++) {
+            const ang = (a / 8) * Math.PI * 2;
+            const h = heightAt(t.x + Math.cos(ang) * r, t.z + Math.sin(ang) * r);
+            if (Number.isFinite(h) && h > discY) discY = h;
+          }
+        }
+        m4.compose(v.set(t.x, discY + 0.015 + (t.id % 7) * 0.002, t.z), q.identity(), sc.set(r, 1, r));
         this.carpet.setMatrixAt(nc, m4);
         const brown = [0.42, 0.32, 0.2], f = (t.fall || brown).map((v) => v * 0.8), k = L.fresh;     // fallen leaves: a bit darker
         const c = [brown[0] + (f[0] - brown[0]) * k, brown[1] + (f[1] - brown[1]) * k, brown[2] + (f[2] - brown[2]) * k];

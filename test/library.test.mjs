@@ -45,7 +45,7 @@ test('README lists every species with its key and common name', () => {
 test('TreeKit geometry uses the Forest near-variant seeds and is deterministic', () => {
   const kit = new T.TreeKit();
   for (const sp of doc.species.slice(0, 6)) {
-    const a = kit.geometry(sp, 0, 1), ref = T.generateTree(sp, T.hash32(sp.id, 0, 1, 2027), 0);
+    const a = kit.geometry(sp, 0, 1), ref = T.generateTree(sp, T.hash32(sp.id, 0, 1, 2027), 0, { twigAim: true });
     assert.equal(a.userData.tris, T.buildGeometry(ref, sp, 0).userData.tris);
     assert.equal(kit.geometry(sp, 0, 1), a, 'cached');
   }
