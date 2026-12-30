@@ -21,7 +21,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="brand/favicon-32.png">
 <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
 <link rel="stylesheet" href="demo.css">
-<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/", "@avioweave/foundation": "./vendor/avioweave-foundation.js" } }</script>
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/", "@avioweave/foundation": "./vendor/avioweave-foundation.js", "@avioweave/growth": "./vendor/avioweave-growth/index.js" } }</script>
     <link rel="icon" type="image/svg+xml" href="./icon.svg">
     <link rel="icon" type="image/x-icon" href="./favicon.ico">
 </head>
@@ -54,6 +54,8 @@
     <label class="nat" data-for="cycle tree forest stand" title="Crop year: oaks, beech and hickories mast in some years (seeded)">Crop <select id="year"><option value="2024">2024</option><option value="2025">2025</option><option value="2026">2026</option><option value="2027">2027</option><option value="2028">2028</option><option value="2029">2029</option><option value="2030">2030</option></select></label>
     <label data-for="cycle">Close-up <select id="closeup"><option value="branch">a branch</option><option value="tree">the tree</option><option value="ground">the ground</option></select></label>
     <label data-for="gallery seasons tree lods cycle">Seed <input type="range" id="seed" min="0" max="99" step="1" value="0"> <span id="seedOut">0</span></label>
+    <label data-for="tree" title="Growth stage/height driven by age since planting, via @avioweave/growth's lifecycle module"><input type="checkbox" id="ageMode"> Age-driven growth</label>
+    <label data-for="tree" class="ageCtl" title="Years since planting: seedling 0-2, sapling 2-10, young 10-30, mature 30-100, veteran 100+">Age <input type="range" id="age" min="0" max="200" step="0.5" value="40"> <span id="ageOut">40y</span></label>
     <label data-for="tree">Level <select id="lod"><option value="near">near</option><option value="mid">mid</option><option value="far">far</option><option value="impostor-mid">mid impostor</option><option value="impostor-far">far impostor</option></select></label>
     <label data-for="forest">Region <select id="region"><option value="virginia">Virginia</option><option value="florida">Florida coast</option></select></label>
     <label data-for="forest stand">Quality <select id="quality"><option value="low">low</option><option value="medium">medium</option><option value="high">high</option><option value="ultra">ultra</option></select></label>

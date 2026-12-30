@@ -333,6 +333,11 @@ Moving AvioWeave Sim onto this library: [docs/SIM-WIRING.md](docs/SIM-WIRING.md)
 * **avioweave/materials** (starting): a shared shader / material library. The wind, leaf light, canopy and impostor
   shading here are self-contained modules (`src/shading/`) so they can move there later; this library does not
   depend on it yet.
+* **[avioweave/growth](https://github.com/avioweave/growth):** `src/age.js` (new, v0.4.1) is this repo's own
+  wiring, not the shared engine itself -- it calls `@avioweave/growth`'s `stageAt()`/`blend()` lifecycle resolver
+  to turn a tree's age (years since planting) into a continuous height scale toward this repo's own
+  `growth.js` named stages (seedling/sapling/young/mature/veteran), so `TreeKit.tree({ stage, height })` renders a
+  smoothly growing sapling instead of only ever the discrete stage snapshots `growth.js` already described.
 
 ## Tests
 

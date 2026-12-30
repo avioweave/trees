@@ -6,6 +6,7 @@ import {
   propertyStyle, simplePlan, simpleGeometries, makeLeafMaterial, makeBareMaterial, branchTexture, treeInstanceState,
   mulberry32, hash32, holidaySeason, dayOfYear, phaseName, CLASSIC_SPECIES_TABLE, Wind, WIND_PRESETS, beaufortForce,
   FallingParticles, climateShift, referenceDay, reproState, reproTimeline, leafLitter, FruitLayer, LitterLayer, speciesTraits,
+  growthState, DEFAULT_TREE_AGE_STAGES,
 } from '../src/index.js';
 
 const $ = (id) => document.getElementById(id);
@@ -48,7 +49,7 @@ const dateOf = (doy) => new Date(YEAR, 0, doy);
 // ------------------------------------------------------------------ state
 const state = { view: 'gallery', species: 'red_maple', season: 'summer', seed: 0, lod: 'near', mode: 'procedural', night: false, lights: false,
   look: 'natural', light: 'noon', wind: 'beaufort-0', speed: 0, region: 'virginia', particles: true, quality: 'high',
-  doy: 0, zone: '7a', closeup: 'branch', year: 2027 };      // doy 0 = the season's day; zone: USDA hardiness zone (climate shift)
+  doy: 0, zone: '7a', closeup: 'branch', year: 2027, ageMode: false, age: 40 };      // doy 0 = the season's day; zone: USDA hardiness zone (climate shift); age: years since planting (ageMode on)
 // the camera lives in the hash too (cam=o,x,y,z,tx,ty,tz orbit | f,x,y,z,yaw,pitch fly), so a reload or a shared link
 // restores the view; changing the seed (or season, level, ...) keeps the camera where it is
 let pendingCam = null;
@@ -283,15 +284,18 @@ const VIEWS = {
   },
   tree() {
     const sp = allSpecies().find((s) => s.key === state.species) || allSpecies()[0];
-    const H = (sp.height_m[0] + sp.height_m[1]) / 2 * 0.7;
+    const matureH = (sp.height_m[0] + sp.height_m[1]) / 2 * 0.7;
+    const g = state.ageMode ? growthState(sp, +state.age, 0.5) : null;
+    const H = g ? matureH * g.scale : matureH;
     const L = state.lod;
-    const t = L.startsWith('impostor') ? kit().impostor(treeOpts(sp, { height: H, level: L.slice(9) })) : kit().tree(treeOpts(sp, { height: H, lod: L }));
+    const t = L.startsWith('impostor') ? kit().impostor(treeOpts(sp, { height: H, level: L.slice(9), stage: g?.stage })) : kit().tree(treeOpts(sp, { height: H, lod: L, stage: g?.stage }));
     content.add(t);
     treeEmitter(sp, 0, 0, H, H * FORMS[sp.form].crown, season().doy);
     if (L === 'near') groundLayers([treeRecord(sp, 0, 0, H, state.seed)]);
     if (state.lights && LIGHT_SPECIES.has(sp.key)) lightTrees([{ x: 0, y: 0, z: 0, h: Math.min(H, 17), cr: H * FORMS[sp.form].crown, id: 12 }]);
     const st = treeInstanceState(sp, { dayOfYear: season().doy, height: H }).state;
-    label(`${sp.common} (${sp.latin}) · ${phaseName(st, sp)}`, new THREE.Vector3(0, -1, H * 0.4));
+    const ageLabel = g ? ` · age ${(+state.age).toFixed(1)}y (${g.stage}, ${(g.maturity * 100).toFixed(0)}% to ${g.nextStage ?? 'fully grown'})` : '';
+    label(`${sp.common} (${sp.latin}) · ${phaseName(st, sp)}${ageLabel}`, new THREE.Vector3(0, -1, H * 0.4));
     setGround(1400, false);
     return { pos: [H * 0.9, H * 0.55, H * 1.6], target: [0, H * 0.45, 0] };
   },
@@ -560,6 +564,8 @@ function build() {
   if (state.speed < 20) wind.resetStrip();
   $('seed').value = state.seed; $('seedOut').textContent = state.seed;
   $('night').checked = state.night; $('lights').checked = state.lights;
+  $('ageMode').checked = state.ageMode; $('age').value = state.age; $('ageOut').textContent = `${(+state.age).toFixed(1)}y`;
+  document.querySelectorAll('.ageCtl').forEach((el) => { el.style.opacity = state.ageMode ? 1 : 0.4; });
   document.body.classList.toggle('classic', state.look === 'classic');
   clearContent();
   const cam = VIEWS[state.view]?.() || VIEWS.gallery();
@@ -603,6 +609,8 @@ for (const k of ['view', 'species', 'season', 'lod', 'mode']) $(k).addEventListe
 $('seed').addEventListener('input', () => { state.seed = +$('seed').value; build(); });
 $('night').addEventListener('change', () => { state.night = $('night').checked; applyLook(); saveHash(); });
 $('lights').addEventListener('change', () => { state.lights = $('lights').checked; build(); });
+$('ageMode').addEventListener('change', () => { state.ageMode = $('ageMode').checked; build(); });
+$('age').addEventListener('input', () => { state.age = +$('age').value; build(); });
 $('link').addEventListener('click', async () => { try { await navigator.clipboard.writeText(location.href); $('link').textContent = 'Copied'; } catch { $('link').textContent = 'See URL'; } setTimeout(() => { $('link').textContent = 'Link'; }, 1500); });
 addEventListener('hashchange', () => { fromHash(); build(); });
 

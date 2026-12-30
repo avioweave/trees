@@ -1,6 +1,6 @@
 // AvioWeave Trees: procedural three.js trees, seasons, levels of detail, impostors, forests and holiday lights.
 // Plain ES modules; `three` is a peer dependency (import map or bundler: 'three' and 'three/addons/').
-export const VERSION = '0.4.0';
+export const VERSION = '0.4.1';
 
 // data
 export { SPECIES_TABLE, SPECIES, SPECIES_KEYS, getSpecies, CLASSIC_SPECIES_TABLE, ADDED_SPECIES, TRAITS, speciesTraits, REPRODUCTION } from './species.js';
@@ -21,6 +21,7 @@ export { naturalTreeGeometry, barkTileFor } from './natural.js';
 export { DetailLayer, SOLID_SHAPES, CARD_SHAPES, makeDetailAtlas } from './detail-layer.js';
 export { treeChains, addRoots, loftSkeleton, chainTopology, chainAt, keptCards, children, removeChain, truncateChain, rotateSkeleton, BARK_TILES, BARK_UV_OFFSET } from './loft.js';
 export { GROWTH_STAGES, STAGE_INFO, stageOf, stageHeight, stageForHeight } from './growth.js';
+export { DEFAULT_TREE_AGE_STAGES, ageYears, growthState, growthStateAt } from './age.js';
 export { LIFE_STATES, LIFE_INFO, SETTINGS, SETTING_INFO, settingOf, lifeStateFor, deadShare, applyLife, deadLimbs, extrasMesh, WOOD } from './life.js';
 export { DETAILS, DETAIL_KEYS, DETAIL_CATEGORIES, detailChance, planDetails, detailLook, detailShare, hostWeight, inSeason } from './details.js';
 
