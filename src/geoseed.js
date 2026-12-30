@@ -14,8 +14,27 @@
 // ~80 km from the frame origin, so pass doubles from the source data, not values read back from a Float32Array.
 import { hash32 } from './generator.js';
 import { getSpecies } from './species.js';
+import { registerHashLabel } from '@avioweave/foundation';
 
-const strHash = (s) => { let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; };
+// String hashing delegates to @avioweave/foundation's registerHashLabel, which is the exact same FNV-1a
+// algorithm this file used to carry locally (verified byte-identical for every string tested, incl. species
+// keys and cellId strings) -- no reason to keep a private copy of a primitive foundation already owns.
+//
+// The *coordinate* hash below stays on this repo's own `hash32` (from ./generator.js), NOT foundation's
+// hash2D/appendHashSeedNumber chain, even though that is the literal duplication this port exists to remove
+// elsewhere. Two things pin it here:
+//   1. Sim parity: the 'classic' look's near/far geometry (forest.js's generateTree seeds) is byte-for-byte
+//      tested against a live sim checkout, which uses this exact hash32. Swapping algorithms breaks parity.
+//   2. forest.js's makePatch computes a tree's default id directly as
+//      `hash32(round(e*100), round(n*100), 7)` (bypassing this module entirely), and
+//      the location-seed test suite asserts `whole.id[i] === seedFromLocation({ x: e, y: n })` for every tree --
+//      i.e. it's a tested invariant that the two computations agree. Foundation's hash composition produces
+//      different bit patterns for the same inputs, so unifying only the geoseed.js side would silently break
+//      that invariant (and move every already-placed tree in a saved forest) without the makePatch side
+//      moving too, which is out of this port's scope (hash32 is also forest.js's/generator.js's own seed for
+//      actual tree geometry, used far beyond this file).
+// See avioweave-foundation refactor notes for the full writeup.
+const strHash = (s) => registerHashLabel(s);
 const q = (v, k) => Math.round(v * k) | 0;
 
 export function seedFromLocation(loc, species = null, salt = 0) {
