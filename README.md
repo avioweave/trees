@@ -2,6 +2,9 @@
 
 # AvioWeave Trees
 
+<img src="icon.svg" width="72" height="72" alt="icon" align="right">
+
+
 [![AvioWeave Trees: From forest floor to canopy. A large old oak with acorns, fallen leaves and a seedling at its roots, a red maple behind it and misty ridges at sunrise.](docs/social-preview-640.jpg)](docs/social-preview.jpg)
 
 Procedural trees for three.js: 44 species of the eastern and southern United States (palms and southern pines
