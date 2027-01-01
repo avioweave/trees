@@ -23,7 +23,7 @@
     "species": "node scripts/build-species.mjs"
   },
   "dependencies": {
-    "@avioweave/foundation": "github:avioweave/foundation#fix/npm-install-prepare-build",
+    "@avioweave/foundation": "github:avioweave/foundation#main",
     "@avioweave/growth": "github:avioweave/growth#main"
   },
   "peerDependencies": {
@@ -58,6 +58,6 @@
   },
   "private": true,
   "allowScripts": {
-    "github:avioweave/foundation#1d56f93cbfb537f45b0b80941b7a9752d0e922c3": true
+    "@avioweave/foundation@0.1.0": true
   }
 }
